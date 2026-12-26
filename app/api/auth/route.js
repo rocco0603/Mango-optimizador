@@ -6,12 +6,13 @@ import { issueToken,tokenHash,adminAllowed } from "../../../lib/domain.js";
 import { emailLink,mailReady } from "../../../lib/mail.js";
 import { session,createSession,logout } from "../../../lib/auth.js";
 import { startAdminMfa,finishAdminMfa,cancelAdminMfa } from "../../../lib/admin-mfa.js";
+import { passwordOnlyAdmin,isUsername,normalizeLogin } from "../../../lib/admin-mode.js";
 import { input,reply,failure,HttpError } from "../../../lib/http.js";
 export const runtime="nodejs";
 const schema=z.discriminatedUnion("action",[
  z.object({action:z.literal("link"),email:emailSchema,admin:z.boolean().default(false)}).strict(),
  z.object({action:z.literal("activate"),token:tokenSchema,password:passwordSchema}).strict(),
- z.object({action:z.literal("login"),email:emailSchema,password:z.string().min(1).max(128)}).strict(),
+ z.object({action:z.literal("login"),email:z.string().max(254).transform(normalizeLogin).refine(v=>isUsername(v)||emailSchema.safeParse(v).success),password:z.string().min(1).max(128)}).strict(),
  z.object({action:z.literal("mfa"),code:z.string().trim().min(6).max(35).regex(/^(?:\d{6}|[0-9A-Fa-f-]{32,35})$/)}).strict(),
  z.object({action:z.literal("cancelMfa")}).strict(),
  z.object({action:z.literal("logout")}).strict()
@@ -57,10 +58,10 @@ export async function POST(request){
    return reply({ok:true});
   }
   if(!await rateLimit(sql,"login:"+d.email,5,300))throw new HttpError(429,"Demasiados intentos.");
-  const [a]=await sql`SELECT id,email,role,password_hash FROM mango_accounts WHERE email=${d.email} AND verified_at IS NOT NULL`;
+  const [a]=await sql`SELECT id,email,role,password_hash FROM mango_accounts WHERE verified_at IS NOT NULL AND ((role='customer' AND email=${d.email}) OR (role='admin' AND (username=${d.email} OR (username IS NULL AND email=${d.email}))))`;
   const valid=a?.password_hash?await argon2.verify(a.password_hash,d.password):(await argon2.hash(d.password,{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1}),false);
   if(!valid||(a.role==="admin"&&!adminAllowed(a.email,process.env.ADMIN_EMAILS)))throw new HttpError(401,"Credenciales incorrectas.");
-  if(a.role==="admin"){const challenge=await startAdminMfa(sql,a);return reply(challenge.body,200,{"Set-Cookie":challenge.cookie});}
+  if(a.role==="admin"&&!passwordOnlyAdmin()){const challenge=await startAdminMfa(sql,a);return reply(challenge.body,200,{"Set-Cookie":challenge.cookie});}
   return reply({ok:true,role:a.role},200,{"Set-Cookie":await createSession(sql,a)});
  }catch(e){return failure(e);}
 }

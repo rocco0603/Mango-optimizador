@@ -49,3 +49,7 @@ El primer inicio de sesión administrativo exige registrar TOTP con una aplicaci
 ### Autoservicio (Preview)
 
 `/optimizar` genera un plan local de pasos según hardware, juego y objetivo; no inventa FPS previstos, no envía datos importados ni necesita cuenta. `public/tools/mango-windows.ps1` ofrece diagnóstico de solo lectura y una prueba optativa del plan de energía existente en PCs de escritorio identificadas, previa confirmación explícita, con copia del plan previo y restauración verificable. No se solicita elevación, no se alteran protecciones ni políticas de ejecución. La herramienta requiere revisión y pruebas en más equipos antes de producción. El formulario anterior se conserva como soporte personalizado; no hay precios definitivos ni pagos reales habilitados.
+
+### Acceso administrativo por usuario (Preview)
+
+Aplicar `004_admin_username.sql`. Asignar los identificadores únicos a las cuentas administrativas ya autorizadas en Neon (sin publicar correos ni contraseñas en el repositorio). `ADMIN_AUTH_MODE=password_preview` permite acceso por usuario y contraseña en Vercel Preview exclusivamente; producción mantiene MFA obligatorio. La contraseña se establece mediante un enlace de activación de un solo uso (30 minutos) entregado de forma privada; no registrar contraseñas en el código ni enviarlas por chat. El optimizador y las solicitudes permanecen disponibles sin iniciar sesión.
