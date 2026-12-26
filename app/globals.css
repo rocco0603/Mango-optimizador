@@ -223,3 +223,10 @@ footer{border-top:1px solid var(--line);background:#0b0e13}
 .fps-sidebar-card .fps-ready button,.fps-sidebar-card .fps-wait button{width:100%}
 @media(min-width:851px) and (min-height:850px){.builder-side{position:sticky;top:94px;max-height:calc(100vh - 110px);overflow:auto;scrollbar-width:thin}}
 @media(max-width:850px){.builder-layout{grid-template-columns:1fr}.builder-side{position:static;max-height:none;overflow:visible}.fps-sidebar-card{padding:18px}}
+
+/* Compact dependent filters within each hardware model field */
+.hardware-model-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:3px}
+.hardware-model-filters>div{display:grid;gap:3px;min-width:0}
+.hardware-model-filters label{font-size:11px;font-weight:500;color:var(--muted);margin:0}
+.hardware-model-filters select{font-size:12px;padding:8px;min-height:36px}
+.hardware-model-filters select:disabled{opacity:.5}
