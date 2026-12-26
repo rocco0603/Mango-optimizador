@@ -55,7 +55,7 @@ export default function Home(){
   setBusy(true);setFeedback(null);
   try{
    const r=await fetch("/api/solicitudes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,otherGame:games.includes("other")?form.otherGame:"",components:Object.fromEntries(Object.entries(components).filter(([,v])=>v.trim())),serviceIds:chosen.map(s=>s.id),games})});
-   const data=await r.json();if(!r.ok)throw Error(data.error);setFeedback({success:true,message:data.emailSent?"Solicitud recibida. Te enviamos un enlace de seguimiento.":"Solicitud recibida. El correo no pudo enviarse; guardá la referencia y solicitá un enlace cuando esté disponible.",code:data.code});
+   const data=await r.json();if(!r.ok){if(r.status===409){setSelected([]);setServices(null);setStep(1);load();}throw Error(data.error);}setFeedback({success:true,message:data.emailSent?"Solicitud recibida. Te enviamos un enlace de seguimiento.":"Solicitud recibida. El correo no pudo enviarse; guardá la referencia y solicitá un enlace cuando esté disponible.",code:data.code});
   }catch(e){setFeedback({message:e.message||"No pudimos enviar la solicitud."});}finally{setBusy(false);}
  }
  return <>
