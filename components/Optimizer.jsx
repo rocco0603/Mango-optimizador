@@ -2,7 +2,7 @@
 import { useState,useEffect,useRef } from "react";
 import { GAMES,formatPrice } from "../lib/optimizer-catalog.js";
 import { buildPlan,customizeScript } from "../lib/self-service.js";
-import { cpu,gpu,fields } from "../lib/hardware-options.js";
+import { cpu,gpu,fields,hardwareModelIdentity,hardwareModelFamilies,filteredHardwareModels } from "../lib/hardware-options.js";
 import { INDIVIDUAL_SERVICES,SERVICE_GROUPS,estimateServices } from "../lib/individual-services.js";
 const toggle=(set,id)=>set(p=>p.includes(id)?p.filter(v=>v!==id):[...p,id]);
 import { browserSignals,missingHardware,fpsDiagnosis,detectionFields,mergeDetectedHardware } from "../lib/browser-diagnostics.js";
@@ -10,17 +10,39 @@ import { browserSignals,missingHardware,fpsDiagnosis,detectionFields,mergeDetect
 function HardwareInput({field,components,change,detect,busy,status}){
  const [key,label,options]=field;
  const [custom,setCustom]=useState(false);
- const groups=key==="cpuModel"?cpu:key==="gpuModel"?gpu:null;
+ const [brand,setBrand]=useState(""),[family,setFamily]=useState("");
+ const catalog=key==="cpuModel"?cpu:key==="gpuModel"?gpu:null;
+ const groups=catalog?filteredHardwareModels(key,brand,family):null;
  const list=groups?Object.values(groups).flat():options;
  const value=components[key]||"";
+ const identity=catalog?hardwareModelIdentity(key,value):{};
+ const families=catalog?[...new Set([...hardwareModelFamilies(key,brand),...(identity.brand===brand&&identity.family?[identity.family]:[])])]:[];
  const customOption=value&&!list.includes(value)?value:null;
  const exact=status?.kind==="found"&&value===status.value;
- useEffect(()=>{if(exact)setCustom(false);},[exact]);
+ // A detected model selects its own independent brand and family filters.
+ useEffect(()=>{if(exact){setCustom(false);if(catalog){const found=hardwareModelIdentity(key,value);setBrand(found.brand);setFamily(found.family);}}},[exact,key,value,catalog]);
+ function chooseBrand(next){
+  setBrand(next);setFamily("");
+  if(value&&next&&identity.brand!==next){setCustom(false);change(key,"");}
+ }
+ function chooseFamily(next){
+  setFamily(next);
+  if(value&&next&&identity.family!==next){setCustom(false);change(key,"");}
+ }
+ function chooseModel(next){
+  if(next==="__custom"){setCustom(true);change(key,"");return;}
+  setCustom(false);change(key,next);
+  if(catalog&&next){const found=hardwareModelIdentity(key,next);if(found.brand){setBrand(found.brand);setFamily(found.family);}}
+ }
  return <div className="field hardware-field">
   <label htmlFor={key}>{label}</label>
-  <select id={key} value={custom?"__custom":value} onChange={e=>{if(e.target.value==="__custom"){setCustom(true);change(key,"");}else{setCustom(false);change(key,e.target.value);}}}>
-   <option value="">Seleccioná una opción</option>
-   {groups?Object.entries(groups).map(([brand,models])=><optgroup key={brand} label={brand}>{models.map(x=><option key={x} value={x}>{x}</option>)}</optgroup>):options.map(x=><option key={x} value={x}>{x}</option>)}
+  {catalog&&<div className="hardware-model-filters">
+   <div><label htmlFor={key+"-brand"}>Marca</label><select id={key+"-brand"} value={brand} onChange={e=>chooseBrand(e.target.value)}><option value="">Todas</option>{Object.keys(catalog).map(name=><option key={name} value={name}>{name}</option>)}</select></div>
+   <div><label htmlFor={key+"-family"}>Serie</label><select id={key+"-family"} value={family} disabled={!brand||!families.length} onChange={e=>chooseFamily(e.target.value)}><option value="">Todas</option>{families.map(name=><option key={name} value={name}>{name}</option>)}</select></div>
+  </div>}
+  <select id={key} value={custom?"__custom":value} onChange={e=>chooseModel(e.target.value)}>
+   <option value="">{catalog?"Seleccioná el modelo":"Seleccioná una opción"}</option>
+   {groups?Object.entries(groups).map(([name,models])=><optgroup key={name} label={name}>{models.map(x=><option key={x} value={x}>{x}</option>)}</optgroup>):options.map(x=><option key={x} value={x}>{x}</option>)}
    {customOption&&<option value={customOption}>{customOption}</option>}
    <option value="__custom">Otro (escribir manualmente)</option>
   </select>
