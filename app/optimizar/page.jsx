@@ -1,0 +1,2 @@
+import Optimizer from "../../components/Optimizer.jsx";
+export default function Optimizar(){return <main className="portal self-portal"><a className="text-link" href="/">← Mango Optimizador</a><h1>Optimizá tu PC a medida.</h1><p className="muted">Elegí qué querés mejorar y generá tu plan automático.</p><Optimizer/><div className="portal-card"><h2>¿Necesitás ayuda?</h2><a className="secondary button" href="/soporte">Pedir soporte personalizado →</a></div></main>;}

@@ -64,3 +64,8 @@ No existe un endpoint público de lectura de pedidos. El formulario guarda la so
 - Base de datos: `database/schema.sql`.
 
 No se garantiza una mejora numérica de FPS: cada equipo y juego es diferente.
+
+
+## Optimizador de autoservicio
+
+La portada y `/optimizar` comparten el catálogo granular de 19 ajustes con precios orientativos en ARS (no son cobros). La selección, los diagnósticos importados y el plan se procesan en el navegador sin iniciar sesión. `public/tools/mango-windows.ps1` es una herramienta experimental que ofrece pasos reversibles y requiere consentimiento local. El formulario comercial anterior está en `/soporte` y mantiene su API y base de datos original. No se incluyen aquí las nuevas cuentas, pagos ni migraciones de la rama de desarrollo.
