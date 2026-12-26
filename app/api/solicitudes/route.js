@@ -1,49 +1,29 @@
-import { neon } from "@neondatabase/serverless";
-import { validateRequest } from "../../../lib/validate.js";
-
-export const runtime = "nodejs";
-
-const reply = (body, status) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-
-export async function POST(request) {
-  const contentType = request.headers.get("content-type") || "";
-  if (!contentType.startsWith("application/json")) return reply({ error: "Formato no válido." }, 415);
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return reply({ error: "Origen no autorizado." }, 403);
-  let input;
-  try {
-    const raw = await request.text();
-    if (raw.length > 12000) return reply({ error: "Solicitud demasiado grande." }, 413);
-    input = JSON.parse(raw);
-  } catch {
-    return reply({ error: "No pudimos leer la solicitud." }, 400);
-  }
-  if (input && typeof input === "object" && input.website) return reply({ error: "Solicitud no válida." }, 400);
-  const validated = validateRequest(input);
-  if (!validated.ok) return reply({ error: validated.error }, 400);
-  if (!process.env.DATABASE_URL) return reply({ error: "Todavía no estamos recibiendo solicitudes en este entorno. Intentá más tarde." }, 503);
-  const d = validated.data;
-  try {
-    const sql = neon(process.env.DATABASE_URL);
-    // Prevent rapid repeated submissions for the same email. Separate queries are executed
-    // inside one transaction; a lock serializes attempts for the normalized email.
-    const [, , rows] = await sql.transaction([
-      sql`SET LOCAL statement_timeout = '5s'`,
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${d.email}, 0))`,
-      sql`
-        INSERT INTO optimization_requests (name, email, game_id, other_game, plan_id, price_ars, device, goal, specs, notes, consent_at)
-        SELECT ${d.name}, ${d.email}, ${d.game}, ${d.otherGame || null}, ${d.plan}, ${d.price}, ${d.device}, ${d.goal}, ${d.specs || null}, ${d.notes || null}, now()
-        WHERE NOT EXISTS (
-          SELECT 1 FROM optimization_requests
-          WHERE email = ${d.email} AND created_at >= now() - interval '2 minutes'
-        )
-        RETURNING request_code
-      `
-    ]);
-    if (!rows.length) return reply({ error: "Ya enviaste una solicitud recientemente. Esperá dos minutos antes de volver a intentar." }, 429);
-    return reply({ ok: true, code: rows[0].request_code }, 201);
-  } catch (error) {
-    console.error("Error al guardar solicitud:", error?.code || error?.name || "unknown");
-    return reply({ error: "No pudimos guardar tu solicitud. Intentá nuevamente en unos minutos." }, 500);
-  }
+import { db,rateLimit } from "../../../lib/db.js";
+import { requestSchema } from "../../../lib/validate.js";
+import { reply,input,failure,HttpError } from "../../../lib/http.js";
+import { issueToken,tokenHash } from "../../../lib/domain.js";
+import { emailLink } from "../../../lib/mail.js";
+export const runtime="nodejs";
+export async function POST(request){
+ try{
+  const d=await input(request,requestSchema),sql=db();
+  if(!await rateLimit(sql,"requests:global",120,60)||!await rateLimit(sql,"request:"+d.email,1,120))throw new HttpError(429,"Esperá antes de enviar otra solicitud.");
+  const token=issueToken();
+  const rows=await sql`WITH chosen AS (
+    SELECT id,name,description,price_ars FROM mango_services WHERE active AND id=ANY(${d.serviceIds}::uuid[])
+   ), totals AS (
+    SELECT count(*) n,COALESCE(sum(price_ars),0) amount,COALESCE(jsonb_agg(to_jsonb(chosen) ORDER BY name),'[]'::jsonb) items FROM chosen
+   ), inserted AS (
+    INSERT INTO mango_requests(name,email,contact,components,games,other_game,goal,notes,selected_services,estimated_ars)
+    SELECT ${d.name},${d.email},${d.contact},${JSON.stringify(d.components)}::jsonb,${JSON.stringify(d.games)}::jsonb,${d.otherGame},${d.goal},${d.notes},items,amount::int
+    FROM totals WHERE n=${d.serviceIds.length} AND amount<=100000000 AND (n>0 OR NOT EXISTS(SELECT 1 FROM mango_services WHERE active))
+    RETURNING id
+   ), tokens AS (
+    INSERT INTO mango_request_tokens(token_hash,request_id,expires_at) SELECT ${tokenHash(token)},id,now()+interval '7 days' FROM inserted RETURNING request_id
+   ) SELECT request_id AS id FROM tokens`;
+  if(!rows.length)throw new HttpError(409,"El catálogo cambió. Actualizá los servicios y volvé a intentar.");
+  let emailSent=false;
+  try{await emailLink(d.email,"Tu solicitud de Mango","/seguimiento",token);emailSent=true;}catch{console.error("Mango: no se pudo entregar enlace de solicitud");}
+  return reply({ok:true,code:rows[0].id,emailSent},201);
+ }catch(e){return failure(e);}
 }

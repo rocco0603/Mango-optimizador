@@ -1,66 +1,41 @@
 # Mango Optimizador
 
-Landing comercial y flujo de solicitudes para servicios personalizados de optimización de videojuegos en PC.
+Next.js + Neon + Vercel. La rama de actualización sustituye los planes fijos por solicitudes personalizadas. **No desplegar directamente a producción:** validar primero en una rama de Neon aislada y un Preview de Vercel.
 
-## Desarrollo local
+## Desarrollo y migración
 
-Requisitos: Node.js 22 o superior. Desde la raíz del repositorio:
+1. Node.js 22 o superior. Ejecutar `npm install`, `npm test`, `npm run build`, `npm run dev`.
+2. Crear una rama de Neon de pruebas (sin credenciales ni datos de producción en pruebas públicas).
+3. Si la base es nueva, ejecutar `database/schema.sql` y después `database/migrations/002_personalized.sql` en SQL Editor. Si ya existe, solo la migración 002. No se elimina ni modifica ninguna fila del sistema anterior. Las solicitudes anteriores se muestran aparte, en modo lectura.
+4. Configurar las variables privadas de `.env.example` en Vercel Preview o `.env.local`. No publicar contraseñas ni tokens.
+5. Configurar ADMIN_EMAILS antes de abrir el acceso público: dos correos separados por comas. Cada administrador solicita su enlace de activación en /cuenta y establece su propia contraseña tras verificar el correo. No existe registro público de administradores.
+6. Desde /admin, crear y publicar servicios y precios reales. No hay servicios ni precios sembrados. Sin catálogo publicado, el cliente puede solicitar una cotización general.
 
-```sh
-npm install
-npm test
-npm run dev
-```
+## Correo
 
-Entrá en http://localhost:3000. Para verificar la compilación: `npm run build`.
+Usamos la API de Resend. Crear una cuenta, verificar un dominio remitente, configurar una API key solo de envío y MAIL_FROM (por ejemplo, Mango <notificaciones@TU-DOMINIO>). APP_URL debe ser la URL HTTPS del entorno de prueba y ser accesible al cliente. Los enlaces se transmiten por correo con fragmento, no por URL de servidor; los tokens se guardan exclusivamente por hash. Caducidad: solicitud 7 días, activación 30 minutos. Se pueden renovar y revocar enlaces de solicitud. Si el correo falla, la solicitud queda guardada y el cliente puede solicitar otro enlace con su referencia y email. Al confirmar el correo de una cuenta, el historial dinámico incluye las nuevas solicitudes de ese correo; las antiguas permanecen en el panel histórico separado.
 
-## Neon
+## Mercado Pago (SOLO PRUEBAS)
 
-1. Creá un proyecto de PostgreSQL en Neon.
-2. Abrí **SQL Editor**, pegá el contenido de [database/schema.sql](database/schema.sql) y ejecutalo una vez.
-3. Copiá la conexión PostgreSQL de Neon (preferentemente la connection string pooled).
-4. En desarrollo, creá un archivo `.env.local` basándote en `.env.example` y asigná la cadena a `DATABASE_URL`. No compartas ni subas la cadena a GitHub.
+- Crear una aplicación Checkout Pro usando Orders API en [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app).
+- En credenciales de prueba, configurar MP_TEST_ACCESS_TOKEN y MP_TEST_SELLER_ID (ID de vendedor de prueba). El código solo acepta tokens TEST- y órdenes de prueba ORDTST.
+- Configurar webhooks de prueba para Order (Mercado Pago) hacia APP_URL/api/mercadopago/webhook. Copiar firma secreta en MP_WEBHOOK_SECRET.
+- Configurar MP_MODE=test SOLO en el entorno de prueba aislado; por defecto disabled. No existe modo de producción en este código.
+- Crear solicitud, emitir presupuesto, confirmar desde la cuenta o el enlace, entrar al checkout con medios de prueba y comprobar el webhook y la reconciliación. La order se crea con una clave de idempotencia estable por presupuesto; el reembolso total de prueba tiene su propia clave estable. La referencia, monto, moneda, vendedor y estado se verifican con GET a Mercado Pago. El redirect nunca valida un pago.
+- Si una orden falla o caduca, no se crea una segunda automáticamente. Revisar en Mercado Pago antes de habilitar un nuevo intento.
+- Documentación oficial: https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/create-order y https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/notifications.
 
-La aplicación solo escucha solicitudes cuando la variable está configurada y el esquema existe. No se necesitan claves de Neon en el navegador.
+## Pruebas y control de lanzamiento
 
-## Vercel
+Revisar en un Preview de Vercel:
+- Formulario, catálogo vacío/activo, componentes vacíos, varios juegos, datos inválidos, IDs inactivos, precios manipulados.
+- Activación y recuperación por correo; enlaces vencidos/revocados, dos admins con credenciales independientes, cliente no autorizado en /api/admin, acceso a solicitud ajena denegado.
+- Emitir/reemplazar/rechazar presupuesto; confirmar solo la versión actual; solicitudes repetidas y concurrentes.
+- Checkout Pro de pruebas: importe, moneda, referencia, webhook sin firma/firma alterada, notificación repetida y fuera de orden, pago pendiente/aprobado/rechazado/cancelado/reembolsado.
+- Confirmar que una optimización no pueda avanzar antes de un pago aprobado de prueba.
 
-1. Importá el repositorio en Vercel y seleccioná **Next.js** como preset (root: `./`).
-2. En **Environment Variables**, agregá `DATABASE_URL` con el valor copiado de Neon. Guardalo como una variable privada, nunca con el prefijo `NEXT_PUBLIC_`.
-3. Desplegá el proyecto. Si agregaste la variable después del primer deploy, volvé a desplegar.
-4. Probá seleccionar un juego, un plan y enviar una solicitud con tus datos de prueba.
-5. Corroborá en Neon que la fila exista y que el plan, juego y precio coincidan.
+Pendiente antes de cobros reales: MFA administrativo, auditoría especializada e integración real verificada, control antibot/limitación por IP en plataforma, expiración y limpieza periódica de sesiones/tokens/contadores, pruebas de concurrencia y casos adversos contra Neon, reintentos seguros de órdenes expiradas, mecanismos de reconciliación y alertas, consentimiento/política de privacidad/condiciones comerciales y habilitación de cuenta comercial. No usar este Preview para cobros ni datos reales.
 
-Para una prueba, usá una base independiente de producción. Confirmá las condiciones del plan de Vercel antes de usarlo para una actividad comercial.
+## Notas de seguridad y alcance
 
-## Pedidos
-
-Por ahora las solicitudes se consultan desde el SQL Editor de Neon:
-
-```sql
-SELECT request_code, created_at, name, email, game_id, other_game, plan_id,
-       price_ars, device, goal, specs, notes, status
-FROM optimization_requests
-ORDER BY created_at DESC;
-```
-
-Para cambiar el estado de un pedido, reemplazá la referencia por su UUID:
-
-```sql
-UPDATE optimization_requests
-SET status = 'contacted'
-WHERE request_code = '00000000-0000-0000-0000-000000000000';
-```
-
-No existe un endpoint público de lectura de pedidos. El formulario guarda la solicitud; no procesa pagos, no envía correos automáticos y no ejecuta ajustes remotamente. La coordinación inicial es manual por email. Antes de publicar, definí condiciones del servicio, política de privacidad, datos de contacto y conservación de datos. Se incluyeron controles básicos del formulario y un límite anti-repetición por email; para tráfico público, conviene incorporar protección anti-bot/limitación por IP.
-
-## Personalización
-
-- Juegos, planes y precios: `lib/catalog.js`.
-- Interfaz y contenido: `app/page.jsx`.
-- Diseño responsive: `app/globals.css`.
-- Validación y precio calculado del lado servidor: `lib/validate.js`.
-- Backend: `app/api/solicitudes/route.js`.
-- Base de datos: `database/schema.sql`.
-
-No se garantiza una mejora numérica de FPS: cada equipo y juego es diferente.
+Validación Zod, consultas parametrizadas, Argon2id, cookies HttpOnly/SameSite=Strict (Secure en producción), origen de mutaciones obligatorio, tokens aleatorios y almacenados como hash, registro de cambios administrativos, límites persistentes por correo y globales. Los paneles muestran los últimos 200 registros; no hay paginación ni calendario todavía. La activación administrativa usa la lista privada ADMIN_EMAILS y correo verificado. No habilitar pagos reales sin 2FA.

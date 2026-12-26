@@ -1,10 +1,6 @@
 "use client";
-
-import { useState } from "react";
-import { GAMES, PLANS, DEVICES, GOALS, formatPrice } from "../lib/catalog.js";
-
-const initialForm = { name: "", email: "", otherGame: "", device: "", goal: "", specs: "", notes: "", website: "", consent: false };
-
+import { useState,useEffect } from "react";
+import { GAMES,GOALS,formatPrice } from "../lib/catalog.js";
 function Brand() {
   return <a className="brand" href="#inicio" aria-label="Mango Optimizador, inicio"><span className="brand-icon"><span></span><span></span><span></span></span><span>MANGO<span className="accent">.</span><small>OPTIMIZADOR</small></span></a>;
 }
@@ -29,73 +25,50 @@ function Heading({ label, title, description }) {
   return <div className="section-heading"><div><p className="eyebrow"><span></span>{label}</p><h2>{title}</h2></div>{description && <p>{description}</p>}</div>;
 }
 
-function PlanCard({ plan, selected, onSelect }) {
-  return <article className={`plan-card ${plan.featured ? "featured" : ""} ${selected ? "selected" : ""}`}>
-    <div className="plan-top"><span className="plan-label">{plan.name}</span>{plan.featured && <span className="popular">RECOMENDADO</span>}</div>
-    <p className="price">{formatPrice(plan.price)} <span>ARS</span></p>
-    <p className="plan-tagline">{plan.tagline}</p>
-    <hr />
-    <ul>{plan.features.map((feature) => <li key={feature}><span aria-hidden="true">✓</span>{feature}</li>)}</ul>
-    <button type="button" className={`plan-button ${plan.featured || selected ? "primary" : "secondary"}`} onClick={() => onSelect(plan.id)} aria-pressed={selected}>{selected ? "Plan seleccionado ✓" : `Elegir ${plan.name}`}<span aria-hidden="true">{selected ? "" : "→"}</span></button>
-  </article>;
+
+const cpu={Intel:["Core i3","Core i5","Core i7","Core i9","Core Ultra 5","Core Ultra 7","Core Ultra 9","Pentium","Celeron"],AMD:["Ryzen 3","Ryzen 5","Ryzen 7","Ryzen 9","Athlon","Threadripper"]};
+const gpu={NVIDIA:["GeForce GTX","GeForce RTX 20","GeForce RTX 30","GeForce RTX 40","GeForce RTX 50"],AMD:["Radeon RX 5000","Radeon RX 6000","Radeon RX 7000","Radeon RX 9000","Radeon Vega"],Intel:["Arc A","Arc B","Intel UHD","Iris Xe"]};
+const fields=[["device","Equipo",["PC de escritorio","Notebook"]],["cpuBrand","Marca del procesador",Object.keys(cpu)],["cpuModel","Modelo del procesador",[]],["gpuBrand","Marca de la gráfica",Object.keys(gpu)],["gpuModel","Modelo de la gráfica",[]],["ramSize","RAM",["4 GB","8 GB","16 GB","24 GB","32 GB","48 GB","64 GB","128 GB"]],["ramType","Tipo de RAM",["DDR3","DDR4","DDR5"]],["ramSpeed","Velocidad de RAM (MT/s)",["2133","2400","2666","2933","3200","3600","4800","5200","5600","6000","6400","7200"]],["motherboard","Motherboard",["ASUS","MSI","Gigabyte","ASRock"]],["storage","Almacenamiento",["SSD NVMe","SSD SATA","HDD","SSD + HDD"]],["os","Sistema operativo",["Windows 10","Windows 11","Linux"]],["monitor","Frecuencia del monitor",["60 Hz","75 Hz","120 Hz","144 Hz","165 Hz","180 Hz","240 Hz","280 Hz","360 Hz","480 Hz"]],["internet","Internet",["Ethernet","Wi-Fi","Datos móviles"]]];
+const steps=["Componentes","Servicios","Juegos y objetivos","Contacto"];
+function HardwareField({field,values,update}){
+ const [key,label,options]=field,list=key==="cpuModel"?cpu[values.cpuBrand]||[]:key==="gpuModel"?gpu[values.gpuBrand]||[]:options;
+ return <div className="field"><label htmlFor={key}>{label}</label><input id={key} list={key+"-options"} maxLength={100} value={values[key]||""} placeholder="Buscá o escribí" onChange={e=>update(key,e.target.value)}/><datalist id={key+"-options"}>{[...list,"Otro","No sé"].map(x=><option key={x} value={x}/>)}</datalist></div>;
 }
-
-export default function Home() {
-  const [gameId, setGameId] = useState("");
-  const [planId, setPlanId] = useState("");
-  const [form, setForm] = useState(initialForm);
-  const [submitting, setSubmitting] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-  const game = GAMES.find((g) => g.id === gameId);
-  const plan = PLANS.find((p) => p.id === planId);
-  const update = (name, value) => {
-    setForm((previous) => ({ ...previous, [name]: value }));
-    if (feedback?.type === "error") setFeedback(null);
-  };
-  const chooseGame = (id) => { setGameId(id); setFeedback(null); };
-  const choosePlan = (id) => {
-    setPlanId(id);
-    setFeedback(null);
-    document.getElementById("solicitud")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  async function submit(event) {
-    event.preventDefault();
-    if (submitting) return;
-    if (!game || !plan) {
-      setFeedback({ type: "error", message: "Primero elegí un juego y un plan de optimización." });
-      return;
-    }
-    setSubmitting(true);
-    setFeedback(null);
-    try {
-      const response = await fetch("/api/solicitudes", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, game: gameId, plan: planId })
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || "No pudimos enviar la solicitud.");
-      setFeedback({ type: "success", message: "¡Solicitud enviada! Nos pondremos en contacto por email.", code: result.code });
-    } catch (error) {
-      setFeedback({ type: "error", message: error.message || "Hubo un problema de conexión. Intentá nuevamente." });
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  return <>
-    <header className="site-header"><div className="container nav"><Brand /><nav aria-label="Navegación principal"><a href="#juegos">Juegos</a><a href="#planes">Planes</a><a href="#como-funciona">Cómo funciona</a></nav><a className="nav-cta" href="#juegos">Empezar <span aria-hidden="true">↗</span></a></div></header>
-
-    <main id="inicio">
-      <section className="hero">
+export default function Home(){
+ const [step,setStep]=useState(0),[components,setComponents]=useState({}),[services,setServices]=useState(null),[catalogError,setCatalogError]=useState(false);
+ const [selected,setSelected]=useState([]),[games,setGames]=useState([]),[form,setForm]=useState({name:"",email:"",contact:"",goal:"",otherGame:"",notes:"",consent:false,website:""});
+ const [busy,setBusy]=useState(false),[feedback,setFeedback]=useState(null);
+ const load=()=>{setCatalogError(false);fetch("/api/services",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(d=>setServices(d.services)).catch(()=>{setServices(null);setCatalogError(true);});};
+ useEffect(load,[]);
+ const change=(k,v)=>setForm(p=>({...p,[k]:v}));
+ const hardware=(k,v)=>setComponents(p=>({...p,[k]:v,...(k==="cpuBrand"?{cpuModel:""}:k==="gpuBrand"?{gpuModel:""}:{})}));
+ const toggle=(setter,id)=>setter(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+ const chosen=(services||[]).filter(s=>selected.includes(s.id)),total=chosen.reduce((n,s)=>n+s.price_ars,0);
+ const advance=()=>{
+  setFeedback(null);
+  if(step===1&&(!services||services.length&&chosen.length===0)){setFeedback({message:"Elegí al menos un servicio disponible."});return;}
+  if(step===2&&(!games.length||!form.goal||games.includes("other")&&form.otherGame.trim().length<2)){setFeedback({message:"Elegí los juegos, el objetivo y completá el nombre de otro juego si corresponde."});return;}
+  setStep(p=>Math.min(3,p+1));
+ };
+ async function submit(e){
+  e.preventDefault();if(step!==3||busy||feedback?.success)return;
+  setBusy(true);setFeedback(null);
+  try{
+   const r=await fetch("/api/solicitudes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...form,otherGame:games.includes("other")?form.otherGame:"",components:Object.fromEntries(Object.entries(components).filter(([,v])=>v.trim())),serviceIds:chosen.map(s=>s.id),games})});
+   const data=await r.json();if(!r.ok)throw Error(data.error);setFeedback({success:true,message:data.emailSent?"Solicitud recibida. Te enviamos un enlace de seguimiento.":"Solicitud recibida. El correo no pudo enviarse; guardá la referencia y solicitá un enlace cuando esté disponible.",code:data.code});
+  }catch(e){setFeedback({message:e.message||"No pudimos enviar la solicitud."});}finally{setBusy(false);}
+ }
+ return <>
+ <header className="site-header"><div className="container nav"><Brand/><nav aria-label="Navegación principal"><a href="#solicitud">Configurar servicio</a><a href="#como-funciona">Cómo funciona</a><a href="/cuenta">Mi cuenta</a></nav><a href="/seguimiento" className="nav-cta">Seguimiento ↗</a></div></header>
+ <main id="inicio">
+       <section className="hero">
         <div className="hero-grid"></div>
         <div className="container hero-layout">
           <div className="hero-copy">
             <p className="eyebrow"><span></span> OPTIMIZACIÓN GAMING · WINDOWS PC</p>
             <h1>Más FPS.<br /><span className="accent">Menos lag.</span><br />Mejor juego.</h1>
             <p className="hero-description">Sacale el máximo partido a tu PC. Configuraciones personalizadas para jugar con mayor fluidez, estabilidad y mejor respuesta, sin cambiar tu hardware.</p>
-            <div className="hero-actions"><a className="primary button" href="#juegos">Elegir mi juego <span aria-hidden="true">→</span></a><a className="text-link" href="#planes">Ver planes y precios <span aria-hidden="true">↗</span></a></div>
+            <div className="hero-actions"><a className="primary button" href="#solicitud">Configurar mi servicio <span aria-hidden="true">→</span></a><a className="text-link" href="#solicitud">Ver opciones y precio <span aria-hidden="true">↗</span></a></div>
             <div className="hero-note"><span>✓</span> Ajustes personalizados <span>✓</span> Sin promesas irreales de FPS</div>
           </div>
           <PerformancePanel />
@@ -104,58 +77,29 @@ export default function Home() {
 
       <div className="benefit-strip"><div className="container benefit-inner"><div><span className="benefit-symbol">↗</span><span><b>Mayor fluidez</b><small>Configuración de FPS</small></span></div><div><span className="benefit-symbol">⌁</span><span><b>Menos tirones</b><small>Estabilidad del sistema</small></span></div><div><span className="benefit-symbol">◴</span><span><b>Mejor respuesta</b><small>Ajustes de latencia</small></span></div><div><span className="benefit-symbol">⌘</span><span><b>Tu propio hardware</b><small>Configuración a medida</small></span></div></div></div>
 
-      <section className="section container" id="juegos">
-        <Heading label="PASO 01" title="¿A qué jugás?" description="Seleccioná tu juego principal. Cada juego tiene necesidades de rendimiento distintas." />
-        <div className="games" role="group" aria-label="Elegir juego">{GAMES.map((item) => (
-          <button key={item.id} type="button" className={`game-card ${gameId === item.id ? "active" : ""}`} aria-pressed={gameId === item.id} onClick={() => chooseGame(item.id)}>
-            <div className={`game-icon ${item.color}`}>{item.short}</div><span className="game-label"><b>{item.name}</b><small>{item.category}</small></span><span className="check-circle" aria-hidden="true">{gameId === item.id ? "✓" : "↗"}</span>
-          </button>
-        ))}</div>
-        {gameId === "other" && <div className="other-game"><label htmlFor="otherGame">¿Qué juego querés optimizar?</label><input id="otherGame" maxLength={80} value={form.otherGame} onChange={(e) => update("otherGame", e.target.value)} placeholder="Escribí el nombre del juego" /></div>}
-        {game && <div className="selection-message"><span><b>Juego elegido:</b> {game.id === "other" ? form.otherGame || "Otro juego" : game.name}</span><a href="#planes">Continuar a planes →</a></div>}
-      </section>
 
-      <section className="section pricing-section" id="planes"><div className="container">
-        <Heading label="PASO 02" title="Elegí tu nivel de optimización." description="Tres planes con precios en pesos argentinos. Un único pago por servicio." />
-        <div className="plans">{PLANS.map((p) => <PlanCard key={p.id} plan={p} selected={planId === p.id} onSelect={choosePlan} />)}</div>
-        <p className="pricing-note">Los cambios se adaptan a tu equipo. El precio corresponde al servicio descrito; no incluye hardware ni licencias de terceros. Coordinamos alcance y condiciones antes de cualquier pago.</p>
-      </div></section>
-
-      <section className="section container" id="solicitud">
-        <Heading label="PASO 03" title="Solicitá tu optimización." description="Contanos qué necesitás y coordinamos por email. No hace falta pagar ni compartir claves ahora." />
-        <div className="request-layout">
-          <form className="request-form" onSubmit={submit}>
-            <div className="form-row"><div className="field"><label htmlFor="name">Nombre *</label><input id="name" autoComplete="name" required minLength={2} maxLength={80} value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Tu nombre" /></div><div className="field"><label htmlFor="email">Email *</label><input id="email" type="email" autoComplete="email" required maxLength={254} value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="nombre@ejemplo.com" /></div></div>
-            <div className="form-row"><div className="field"><label htmlFor="device">¿En qué jugás? *</label><select id="device" required value={form.device} onChange={(e) => update("device", e.target.value)}><option value="">Elegí tu equipo</option>{DEVICES.map((d) => <option value={d.id} key={d.id}>{d.name}</option>)}</select></div><div className="field"><label htmlFor="goal">Tu objetivo principal *</label><select id="goal" required value={form.goal} onChange={(e) => update("goal", e.target.value)}><option value="">Elegí tu objetivo</option>{GOALS.map((g) => <option value={g.id} key={g.id}>{g.name}</option>)}</select></div></div>
-            <div className="field"><label htmlFor="specs">Componentes de tu PC <span>Opcional</span></label><textarea id="specs" rows={3} maxLength={500} value={form.specs} onChange={(e) => update("specs", e.target.value)} placeholder="CPU, tarjeta gráfica, RAM, monitor... Si no los sabés, dejalo vacío." /></div>
-            <div className="field"><label htmlFor="notes">¿Qué problema estás teniendo? <span>Opcional</span></label><textarea id="notes" rows={3} maxLength={500} value={form.notes} onChange={(e) => update("notes", e.target.value)} placeholder="Por ejemplo: caídas de FPS, congelamientos, input lag..." /></div>
-            <div className="honeypot" aria-hidden="true"><label htmlFor="website">Dejar vacío</label><input id="website" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => update("website", e.target.value)} /></div>
-            <label className="consent"><input type="checkbox" required checked={form.consent} onChange={(e) => update("consent", e.target.checked)} /><span>Autorizo a Mango Optimizador a utilizar estos datos para evaluar y contactarme sobre esta solicitud. No incluyas contraseñas ni datos de pago.</span></label>
-            {feedback && <div className={`feedback ${feedback.type}`} role={feedback.type === "error" ? "alert" : "status"}><strong>{feedback.message}</strong>{feedback.code && <small>Referencia: {feedback.code}</small>}</div>}
-            <button className="primary submit-button" type="submit" disabled={submitting || feedback?.type === "success"}>{submitting ? "Enviando solicitud…" : feedback?.type === "success" ? "Solicitud recibida" : "Enviar solicitud"} <span aria-hidden="true">→</span></button>
-          </form>
-          <aside className="summary-card">
-            <p className="eyebrow"><span></span> TU OPTIMIZACIÓN</p>
-            <h3>Resumen del pedido</h3>
-            <div className="summary-item"><span>Juego principal</span><b>{game ? game.id === "other" ? form.otherGame || "Otro juego" : game.name : "Sin elegir"} <a href="#juegos" aria-label="Cambiar juego">↗</a></b></div>
-            <div className="summary-item"><span>Plan</span><b>{plan ? plan.name : "Sin elegir"} <a href="#planes" aria-label="Cambiar plan">↗</a></b></div>
-            <div className="summary-item"><span>Equipo</span><b>{DEVICES.find((d) => d.id === form.device)?.name || "Sin elegir"}</b></div>
-            <div className="total"><span>Precio del servicio</span><strong>{plan ? formatPrice(plan.price) : "—"} <small>{plan ? "ARS" : ""}</small></strong></div>
-            <p className="summary-note">La solicitud no genera ningún cobro. Primero coordinaremos los detalles contigo.</p>
-          </aside>
-        </div>
-      </section>
-
-      <section className="section process-section" id="como-funciona"><div className="container">
+ <section className="section container" id="solicitud">
+ <Heading label="TU OPTIMIZACIÓN" title="Armá tu servicio a medida." description="100% remoto. Elegí lo que necesitás y revisaremos la solicitud antes de cualquier pago."/>
+ <div className="wizard-steps" aria-label="Progreso">{steps.map((s,i)=><button type="button" className={i===step?"current":""} key={s} disabled={i>step||feedback?.success} onClick={()=>{setStep(i);setFeedback(null);}} aria-current={i===step?"step":undefined}><span>{i+1}</span>{s}</button>)}</div>
+ <div className="request-layout"><form className="request-form" onSubmit={submit}>
+ {step===0&&<><h3>Componentes de tu computadora</h3><p className="muted">Todos los campos son opcionales. Podés buscar, escribir el modelo exacto o dejarlo en blanco.</p><div className="hardware-grid">{fields.map(f=><HardwareField key={f[0]} field={f} values={components} update={hardware}/>)}</div></>}
+ {step===1&&<><h3>Elegí los servicios</h3>{catalogError?<div className="feedback">El catálogo no está disponible. <button type="button" onClick={load}>Reintentar</button></div>:services===null?<p>Cargando servicios…</p>:!services.length?<p className="muted">Todavía no hay servicios publicados. Podés enviar una solicitud personalizada para que revisemos tus objetivos y preparemos un presupuesto.</p>:<div className="service-list">{services.map(s=><label className={selected.includes(s.id)?"service-option picked":"service-option"} key={s.id}><input type="checkbox" checked={selected.includes(s.id)} onChange={()=>toggle(setSelected,s.id)}/><span><strong>{s.name}</strong><small>{s.description}</small></span><b>{formatPrice(s.price_ars)}</b></label>)}</div>}</>}
+ {step===2&&<><h3>¿Qué jugás?</h3><div className="games">{GAMES.map(g=><button key={g.id} type="button" aria-pressed={games.includes(g.id)} className={"game-card "+(games.includes(g.id)?"active":"")} onClick={()=>toggle(setGames,g.id)}><div className={"game-icon "+g.color}>{g.short}</div><span className="game-label"><b>{g.name}</b><small>{g.category}</small></span><span className="check-circle">{games.includes(g.id)?"✓":"+"}</span></button>)}</div>{games.includes("other")&&<div className="field"><label htmlFor="otherGame">Otro juego</label><input id="otherGame" maxLength={80} value={form.otherGame} onChange={e=>change("otherGame",e.target.value)}/></div>}<div className="field"><label htmlFor="goal">Objetivo principal</label><select id="goal" value={form.goal} onChange={e=>change("goal",e.target.value)}><option value="">Elegí un objetivo</option>{GOALS.map(g=><option key={g.id} value={g.id}>{g.name}</option>)}</select></div><div className="field"><label htmlFor="notes">¿Qué problema estás teniendo? (opcional)</label><textarea id="notes" rows={3} maxLength={1000} value={form.notes} onChange={e=>change("notes",e.target.value)}/></div></>}
+ {step===3&&<><h3>Datos de contacto</h3><div className="form-row"><div className="field"><label htmlFor="name">Nombre *</label><input id="name" autoComplete="name" required minLength={2} maxLength={80} value={form.name} onChange={e=>change("name",e.target.value)}/></div><div className="field"><label htmlFor="email">Email *</label><input id="email" type="email" autoComplete="email" required maxLength={254} value={form.email} onChange={e=>change("email",e.target.value)}/></div></div><div className="field"><label htmlFor="contact">WhatsApp o usuario de Discord (opcional)</label><input id="contact" maxLength={120} value={form.contact} onChange={e=>change("contact",e.target.value)}/></div><div className="honeypot" aria-hidden="true"><label htmlFor="website">Dejar vacío</label><input id="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={e=>change("website",e.target.value)}/></div><label className="consent"><input type="checkbox" required checked={form.consent} onChange={e=>change("consent",e.target.checked)}/><span>Autorizo a Mango a evaluar mi solicitud y contactarme. No incluyo contraseñas ni datos de pago.</span></label></>}
+ {feedback&&<div className={"feedback "+(feedback.success?"success":"error")} role={feedback.success?"status":"alert"}>{feedback.message}{feedback.code&&<small>Referencia: {feedback.code}</small>}</div>}
+ <div className="wizard-actions">{step>0&&!feedback?.success&&<button type="button" className="secondary" onClick={()=>{setStep(p=>p-1);setFeedback(null);}}>Atrás</button>}{step===0&&<button type="button" className="secondary" onClick={()=>{setComponents({});setStep(1);}}>Saltear componentes</button>}{step<3?<button type="button" className="primary" onClick={advance}>Continuar →</button>:<button type="submit" className="primary" disabled={busy||feedback?.success}>{busy?"Enviando…":feedback?.success?"Solicitud recibida":"Enviar solicitud →"}</button>}</div>
+ </form><aside className="summary-card"><p className="eyebrow"><span/> TU SOLICITUD</p><h3>Resumen</h3><div className="summary-item"><span>Componentes</span><b>{Object.values(components).filter(v=>v.trim()).length||"Sin completar"}</b></div><div className="summary-item"><span>Servicios</span><b>{chosen.length||"A definir"}</b></div>{chosen.map(s=><div className="summary-item" key={s.id}><span>{s.name}</span><b>{formatPrice(s.price_ars)}</b></div>)}<div className="summary-item"><span>Juegos</span><b>{games.map(g=>g==="other"?form.otherGame||"Otro":GAMES.find(x=>x.id===g)?.name).join(", ")||"Sin elegir"}</b></div><div className="total"><span>Precio estimado</span><strong>{chosen.length?formatPrice(total):"A definir"} {chosen.length>0&&<small>ARS</small>}</strong></div><p className="summary-note">No hay ningún cobro al enviar la solicitud. Confirmarás el presupuesto definitivo antes de pagar.</p></aside></div>
+ </section>
+       <section className="section process-section" id="como-funciona"><div className="container">
         <Heading label="EL PROCESO" title="De tu solicitud al juego." description="Trabajamos sobre tu configuración actual y revisamos los cambios contigo." />
-        <div className="process-grid"><article><span>01</span><h3>Diagnóstico</h3><p>Revisamos tus componentes, tu juego y los problemas de rendimiento que nos contás.</p></article><article><span>02</span><h3>Configuración</h3><p>Coordinamos los ajustes apropiados de acuerdo con tu hardware y el alcance del plan.</p></article><article><span>03</span><h3>Comprobación</h3><p>Verificamos la configuración y te explicamos qué se cambió para que puedas mantenerla.</p></article></div>
+        <div className="process-grid"><article><span>01</span><h3>Diagnóstico</h3><p>Revisamos tus componentes, tu juego y los problemas de rendimiento que nos contás.</p></article><article><span>02</span><h3>Configuración</h3><p>Coordinamos los ajustes apropiados de acuerdo con tu hardware y los servicios acordados.</p></article><article><span>03</span><h3>Comprobación</h3><p>Verificamos la configuración y te explicamos qué se cambió para que puedas mantenerla.</p></article></div>
       </div></section>
 
       <section className="section container faq-section" id="preguntas"><Heading label="PREGUNTAS FRECUENTES" title="Antes de empezar." /><div className="faq">
         <details><summary>¿Me garantizan una cantidad de FPS?</summary><p>No. Los FPS dependen del hardware, la temperatura, el juego y sus actualizaciones. Buscamos mejorar la configuración sin prometer cifras que no podemos garantizar.</p></details>
         <details><summary>¿Necesito una PC nueva?</summary><p>No necesariamente. El servicio se centra en la configuración de tu PC actual; si encontramos una limitación de hardware, te la explicaremos.</p></details>
         <details><summary>¿Usan cheats, macros o herramientas prohibidas?</summary><p>No. El trabajo se enfoca en ajustes legítimos de rendimiento y no contempla cheats, modificaciones que vulneren reglas del juego ni desactivar protecciones de seguridad.</p></details>
-        <details><summary>¿Cuándo tengo que pagar?</summary><p>Enviar una solicitud no tiene costo. Antes de pagar, acordamos con vos el servicio, el precio y las condiciones.</p></details>
+        <details><summary>¿Cuándo tengo que pagar?</summary><p>Enviar una solicitud no tiene costo. Después de revisar tu solicitud te enviamos un presupuesto. Solo se habilita el pago cuando lo confirmás. El servicio es exclusivamente remoto.</p></details>
       </div></section>
     </main>
     <footer><div className="container footer-inner"><Brand /><p>Optimización personalizada para PC gamer.</p><span>© Mango Optimizador</span></div></footer>
