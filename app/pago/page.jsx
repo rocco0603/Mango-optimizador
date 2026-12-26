@@ -1,0 +1,2 @@
+import SiteHeader from "../../components/SiteHeader.jsx";
+export default function Pago(){return <><SiteHeader page="pago"/><main className="container mango-main"><section className="mango-faq"><h1>Prueba de pago</h1><p>Volviste desde el checkout. Esta página no acredita pagos ni entrega archivos automáticamente. No se realizaron cobros de Mango en este flujo de prueba.</p><a className="primary button" href="/#optimizar">Volver a las optimizaciones</a></section></main></>;}
