@@ -385,3 +385,5 @@ footer{border-top:1px solid var(--line);background:#0b0e13}
 .check-output .button{margin-top:12px}
 .check-note{margin:12px 0}
 @media(max-width:750px){.free-tools-grid,.check-layout{grid-template-columns:1fr}.free-tool{grid-template-rows:auto auto auto auto;padding:14px;gap:6px}.check-result{padding:10px}}
+
+.benchmark-report-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
