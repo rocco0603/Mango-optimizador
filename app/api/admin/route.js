@@ -42,8 +42,9 @@ export async function POST(request){
   }else if(d.action==="quote"){
    const v=d.data,total=amountTotal(v.items),id=randomUUID(),ids=v.items.map(i=>i.id),prices=JSON.stringify(v.items);
    if(total<=0)throw new HttpError(400,"El presupuesto debe tener un importe válido.");
-   const [,,rows]=await sql.transaction([
+   const [,,,rows]=await sql.transaction([
     sql`SELECT pg_advisory_xact_lock(hashtextextended(${v.requestId}::text,0))`,
+    sql`SELECT id FROM mango_services WHERE id=ANY(${ids}::uuid[]) ORDER BY id FOR SHARE`,
     sql`UPDATE mango_quotes SET superseded_at=now() WHERE request_id=${v.requestId} AND superseded_at IS NULL
      AND EXISTS(SELECT 1 FROM mango_requests WHERE id=${v.requestId} AND state IN ('pending','quoted'))
      AND (SELECT count(*) FROM mango_services WHERE active AND id=ANY(${ids}::uuid[]))=${ids.length}`,

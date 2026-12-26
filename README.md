@@ -13,7 +13,7 @@ Next.js + Neon + Vercel. La rama de actualización sustituye los planes fijos po
 
 ## Correo
 
-Usamos la API de Resend. Crear una cuenta, verificar un dominio remitente, configurar una API key solo de envío y MAIL_FROM (por ejemplo, Mango <notificaciones@TU-DOMINIO>). APP_URL debe ser la URL HTTPS del entorno de prueba y ser accesible al cliente. Los enlaces se transmiten por correo con fragmento, no por URL de servidor; los tokens se guardan exclusivamente por hash. Caducidad: solicitud 7 días, activación 30 minutos. Se pueden renovar y revocar enlaces de solicitud. Si el correo falla, la solicitud queda guardada y el cliente puede solicitar otro enlace con su referencia y email. Al confirmar el correo de una cuenta, el historial dinámico incluye las nuevas solicitudes de ese correo; las antiguas permanecen en el panel histórico separado.
+Usamos la API de Resend. Crear una cuenta, verificar un dominio remitente, configurar una API key solo de envío y MAIL_FROM (por ejemplo, Mango <notificaciones@TU-DOMINIO>). APP_URL debe ser la URL HTTPS del entorno de prueba y ser accesible al cliente. Los enlaces se transmiten por correo con fragmento, no por URL de servidor; los tokens se guardan exclusivamente por hash. Caducidad: solicitud 7 días, activación 30 minutos. Se pueden renovar y revocar enlaces de solicitud. Si el correo falla, la solicitud queda guardada y el cliente puede solicitar otro enlace con su referencia y email. Al confirmar el correo de una cuenta, el historial dinámico incluye las nuevas solicitudes y las solicitudes anteriores en modo lectura. Las antiguas también se conservan en el panel histórico separado.
 
 ## Mercado Pago (SOLO PRUEBAS)
 

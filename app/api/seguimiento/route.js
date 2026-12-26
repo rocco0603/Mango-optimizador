@@ -25,7 +25,8 @@ async function access(sql,request,d){
 }
 export async function GET(request){
  try{const sql=db(),a=await session(sql,request);if(a?.role!=="customer")throw new HttpError(403,"Acceso no autorizado.");
- return reply({requests:await sql`SELECT r.id,r.created_at,r.state,r.estimated_ars,r.games,q.total_ars,p.state AS payment_state,o.state AS optimization_state FROM mango_requests r LEFT JOIN mango_quotes q ON q.request_id=r.id AND q.superseded_at IS NULL LEFT JOIN mango_payments p ON p.quote_id=q.id LEFT JOIN mango_optimizations o ON o.request_id=r.id WHERE r.email=${a.email} ORDER BY r.created_at DESC LIMIT 200`});}catch(e){return failure(e);}
+ const requests=await sql`SELECT r.id,r.created_at,r.state,r.estimated_ars,r.games,q.total_ars,p.state AS payment_state,o.state AS optimization_state FROM mango_requests r LEFT JOIN mango_quotes q ON q.request_id=r.id AND q.superseded_at IS NULL LEFT JOIN mango_payments p ON p.quote_id=q.id LEFT JOIN mango_optimizations o ON o.request_id=r.id WHERE r.email=${a.email} ORDER BY r.created_at DESC LIMIT 200`;
+ const legacy=await sql`SELECT request_code,created_at,game_id,plan_id,price_ars,status FROM optimization_requests WHERE lower(email)=${a.email} ORDER BY created_at DESC LIMIT 200`;return reply({requests,legacy});}catch(e){return failure(e);}
 }
 export async function POST(request){
  try{
