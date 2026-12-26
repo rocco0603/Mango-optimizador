@@ -66,7 +66,7 @@ export default function Home(){
   }catch(e){setFeedback({message:e.message||"No pudimos enviar la solicitud."});}finally{setBusy(false);}
  }
  return <>
- <header className="site-header"><div className="container nav"><Brand/><nav aria-label="Navegación principal"><a href="#solicitud">Configurar servicio</a><a href="#como-funciona">Cómo funciona</a><a href="/cuenta">Mi cuenta</a></nav><a href="/seguimiento" className="nav-cta">Seguimiento ↗</a></div></header>
+ <header className="site-header"><div className="container nav"><Brand/><nav aria-label="Navegación principal"><a href="/optimizar">Optimizar mi PC</a><a href="#solicitud">Soporte</a><a href="#como-funciona">Cómo funciona</a><a href="/cuenta">Mi cuenta</a></nav><a href="/seguimiento" className="nav-cta">Seguimiento ↗</a></div></header>
  <main id="inicio">
        <section className="hero">
         <div className="hero-grid"></div>
@@ -74,8 +74,8 @@ export default function Home(){
           <div className="hero-copy">
             <p className="eyebrow"><span></span> OPTIMIZACIÓN GAMING · WINDOWS PC</p>
             <h1>Más FPS.<br /><span className="accent">Menos lag.</span><br />Mejor juego.</h1>
-            <p className="hero-description">Sacale el máximo partido a tu PC. Configuraciones personalizadas para jugar con mayor fluidez, estabilidad y mejor respuesta, sin cambiar tu hardware.</p>
-            <div className="hero-actions"><a className="primary button" href="#solicitud">Configurar mi servicio <span aria-hidden="true">→</span></a><a className="text-link" href="#solicitud">Ver opciones y precio <span aria-hidden="true">↗</span></a></div>
+            <p className="hero-description">Sacale el máximo partido a tu PC. Generá tu plan de optimización, detectá componentes y aplicá ajustes por tu cuenta. Si necesitás ayuda, te ofrecemos soporte personalizado.</p>
+            <div className="hero-actions"><a className="primary button" href="/optimizar">Optimizar mi PC <span aria-hidden="true">→</span></a><a className="text-link" href="#solicitud">Necesito soporte <span aria-hidden="true">↗</span></a></div>
             <div className="hero-note"><span>✓</span> Ajustes personalizados <span>✓</span> Sin promesas irreales de FPS</div>
           </div>
           <PerformancePanel />
@@ -86,7 +86,7 @@ export default function Home(){
 
 
  <section className="section container" id="solicitud">
- <Heading label="TU OPTIMIZACIÓN" title="Armá tu servicio a medida." description="100% remoto. Elegí lo que necesitás y revisaremos la solicitud antes de cualquier pago."/>
+ <Heading label="SOPORTE PERSONALIZADO" title="¿Necesitás ayuda con tu PC?" description="El optimizador automático está disponible sin solicitar asistencia. Si necesitás soporte, contanos qué ocurre y revisaremos tu solicitud."/>
  <div className="wizard-steps" aria-label="Progreso">{steps.map((s,i)=><button type="button" className={i===step?"current":""} key={s} disabled={i>step||feedback?.success} onClick={()=>{setStep(i);setFeedback(null);}} aria-current={i===step?"step":undefined}><span>{i+1}</span>{s}</button>)}</div>
  <div className="request-layout"><form className="request-form" onSubmit={submit}>
  {step===0&&<><h3>Componentes de tu computadora</h3><p className="muted">Todos los campos son opcionales. Podés buscar, escribir el modelo exacto o dejarlo en blanco.</p><div className="hardware-grid">{fields.map(f=><HardwareField key={f[0]} field={f} values={components} update={hardware}/>)}</div><details className="hardware-help"><summary>¿Dónde encuentro los componentes?</summary><p className="muted">En Windows, abrí el Administrador de tareas con Ctrl + Shift + Esc y entrá en Rendimiento para consultar CPU, GPU, memoria y discos. En Configuración → Sistema → Pantalla avanzada podés consultar el monitor. Si falta algún dato, seguí sin completarlo.</p></details></>}
@@ -98,8 +98,8 @@ export default function Home(){
  </form><aside className="summary-card"><p className="eyebrow"><span/> TU SOLICITUD</p><h3>Resumen</h3><div className="summary-item"><span>Componentes</span><b>{Object.values(components).filter(v=>v.trim()).length||"Sin completar"}</b></div><div className="summary-item"><span>Servicios</span><b>{chosen.length||"A definir"}</b></div>{chosen.map(s=><div className="summary-item" key={s.id}><span>{s.name}</span><b>{formatPrice(s.price_ars)}</b></div>)}<div className="summary-item"><span>Uso</span><b>{games.map(g=>g==="other"?form.otherGame||"Otro":GAMES.find(x=>x.id===g)?.name).join(", ")||"Sin elegir"}</b></div>{step>=2&&games.length>0&&<section className="mini-diagnostic"><h4>Orientación inicial</h4>{assessment.comparison&&<div className="diagnostic-metrics"><div><small>FPS observados</small><strong>{assessment.comparison.fps}</strong></div><div><small>Frecuencia del monitor</small><strong>{assessment.comparison.hz} Hz</strong></div></div>}<ul>{assessment.tips.map(t=><li key={t}>{t}</li>)}</ul><small>No es una estimación de FPS ni una garantía. Más FPS que Hz también pueden ayudar a la respuesta de entrada.</small></section>}<div className="total"><span>Precio estimado</span><strong>{chosen.length?formatPrice(total):"A definir"} {chosen.length>0&&<small>ARS</small>}</strong></div><p className="summary-note">No hay ningún cobro al enviar la solicitud. Confirmarás el presupuesto definitivo antes de pagar.</p></aside></div>
  </section>
        <section className="section process-section" id="como-funciona"><div className="container">
-        <Heading label="EL PROCESO" title="De tu solicitud al juego." description="Trabajamos sobre tu configuración actual y revisamos los cambios contigo." />
-        <div className="process-grid"><article><span>01</span><h3>Diagnóstico</h3><p>Revisamos tus componentes, tu juego y los problemas de rendimiento que nos contás.</p></article><article><span>02</span><h3>Configuración</h3><p>Coordinamos los ajustes apropiados de acuerdo con tu hardware y los servicios acordados.</p></article><article><span>03</span><h3>Comprobación</h3><p>Verificamos la configuración y te explicamos qué se cambió para que puedas mantenerla.</p></article></div>
+        <Heading label="EL PROCESO" title="Tu PC, en tus manos." description="Usá el optimizador de autoservicio y pedí asistencia solo si la necesitás." />
+        <div className="process-grid"><article><span>01</span><h3>Diagnóstico</h3><p>Ingresá tus componentes o importá un diagnóstico local para generar un plan.</p></article><article><span>02</span><h3>Configuración</h3><p>Aplicá los pasos recomendados y probá ajustes reversibles con la herramienta local.</p></article><article><span>03</span><h3>Comprobación</h3><p>Compará tus mediciones antes y después. Pedí soporte si tenés dudas.</p></article></div>
       </div></section>
 
       <section className="section container faq-section" id="preguntas"><Heading label="PREGUNTAS FRECUENTES" title="Antes de empezar." /><div className="faq">
