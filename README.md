@@ -79,9 +79,15 @@ La detección explícita del navegador intenta leer la GPU y el sistema operativ
 
 ### Objetivo de FPS estables máximos
 
-La tarjeta de cada juego muestra una cifra estimada, sin consejos ni pasos de optimización. Se usa 1080p con gráficos mínimos en escenarios favorables; no se trata de un pico ni de un mínimo garantizado o de un 1% low medido. Para Fortnite el escenario es específicamente creativo y modo Rendimiento, con un objetivo optimista de 280 FPS para Ryzen 5 5600, RTX 3070 y 16 GB basado en un reporte de 240 sostenidos y picos superiores a 300; no se han medido 280 sostenidos. No representa una final de Battle Royale. El modelo usa esa referencia para escalar con índices relativos de hardware; no ha sido validado en todos los equipos. Los otros títulos usan el techo estimado de sus referencias a calidad baja, sin el descuento general del 10%. Se conserva la reserva heurística del 10% con 8–15 GB de RAM. La cifra se redondea hacia abajo; hardware desconocido o menos de 8 GB no recibe estimación.
+La tarjeta muestra un objetivo estimado para el juego elegido, no un mínimo garantizado. Se calcula con referencias de GPU/CPU a calidad baja, ajustadas al hardware y RAM.
 
 Referencias:
 - [PCGameBenchmarks — GPU scores, CC BY 4.0](https://github.com/emilioagustin83/pc-game-fps-dataset). Índices G3D adaptados, [licencia](https://creativecommons.org/licenses/by/4.0/).
 - [pc-metrics — índices CPU](https://www.pc-metrics.com/en/cpus/) y estimaciones por juego; URLs específicas en lib/fps-estimates.js.
 - [Fortnite en modo Rendimiento, equipo comparable](https://www.youtube.com/watch?v=p8wwqpaP5bE): sirve de contexto para la diferencia entre el modo Rendimiento y la calidad baja normal; no certifica FPS estables en creativo. La calibración de creativo es un reporte de usuario, no una prueba independiente.
+
+
+## Catálogo automatizado (versión de prueba)
+La página pública ahora integra el juego con el formulario de hardware y descarga un único archivo PS1 con los módulos seleccionados: limpieza de temporales, Game Mode/captura, visual y energía. No hay checkout ni entrega protegida por pago en esta versión; los precios son provisionales. El script requiere Windows PowerShell 5.1 y administrador, anuncia los cambios y verifica un punto de restauración nuevo antes de aplicar cualquier módulo. Si Windows no lo crea (incluido el límite de 24 horas), se detiene. Los temporales antiguos directos de la carpeta estándar van a la Papelera con confirmación; el espacio se libera al vaciarla. No se cambian protecciones ni políticas de ejecución. Se guarda copia JSON de valores previos de registro y plan energético. Se requiere probar en VM Windows antes de producción comercial.
+
+Fortnite: objetivo redondeado de 290 a partir de benchmarks de Ryzen 5 5600 + RTX 5060 de aproximadamente 292 y 303 FPS promedio en modo Rendimiento 1080p. Los índices relativos de CPU y GPU estiman el cuello de botella; no representa FPS mínimos garantizados ni 1% lows. [Benchmark independiente](https://www.bestcomp.cz/herni-testy/kolik-fps-ma-rtx-5060/).
