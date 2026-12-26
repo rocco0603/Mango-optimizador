@@ -1,66 +1,64 @@
 # Mango Optimizador
 
-Landing comercial y flujo de solicitudes para servicios personalizados de optimización de videojuegos en PC.
+Next.js + Neon + Vercel. La rama de actualización sustituye los planes fijos por solicitudes personalizadas. **No desplegar directamente a producción:** validar primero en una rama de Neon aislada y un Preview de Vercel.
 
-## Desarrollo local
+## Desarrollo y migración
 
-Requisitos: Node.js 22 o superior. Desde la raíz del repositorio:
+1. Node.js 22 o superior. Ejecutar `npm install`, `npm test`, `npm run build`, `npm run dev`.
+2. Crear una rama de Neon de pruebas (sin credenciales ni datos de producción en pruebas públicas).
+3. Si la base es nueva, ejecutar `database/schema.sql` y después `database/migrations/002_personalized.sql` en SQL Editor. Si ya existe, solo la migración 002. No se elimina ni modifica ninguna fila del sistema anterior. Las solicitudes anteriores se muestran aparte, en modo lectura.
+4. Configurar las variables privadas de `.env.example` en Vercel Preview o `.env.local`. No publicar contraseñas ni tokens.
+5. Configurar ADMIN_EMAILS antes de abrir el acceso público: dos correos separados por comas. Cada administrador solicita su enlace de activación en /cuenta y establece su propia contraseña tras verificar el correo. No existe registro público de administradores.
+6. Desde /admin, crear y publicar servicios y precios reales. No hay servicios ni precios sembrados. Sin catálogo publicado, el cliente puede solicitar una cotización general.
 
-```sh
-npm install
-npm test
-npm run dev
-```
+## Correo
 
-Entrá en http://localhost:3000. Para verificar la compilación: `npm run build`.
+Usamos la API de Resend. Crear una cuenta, verificar un dominio remitente, configurar una API key solo de envío y MAIL_FROM (por ejemplo, Mango <notificaciones@TU-DOMINIO>). APP_URL debe ser la URL HTTPS del entorno de prueba y ser accesible al cliente. Los enlaces se transmiten por correo con fragmento, no por URL de servidor; los tokens se guardan exclusivamente por hash. Caducidad: solicitud 7 días, activación 30 minutos. Se pueden renovar y revocar enlaces de solicitud. Si el correo falla, la solicitud queda guardada y el cliente puede solicitar otro enlace con su referencia y email. Al confirmar el correo de una cuenta, el historial dinámico incluye las nuevas solicitudes y las solicitudes anteriores en modo lectura. Las antiguas también se conservan en el panel histórico separado.
 
-## Neon
+## Mercado Pago (SOLO PRUEBAS)
 
-1. Creá un proyecto de PostgreSQL en Neon.
-2. Abrí **SQL Editor**, pegá el contenido de [database/schema.sql](database/schema.sql) y ejecutalo una vez.
-3. Copiá la conexión PostgreSQL de Neon (preferentemente la connection string pooled).
-4. En desarrollo, creá un archivo `.env.local` basándote en `.env.example` y asigná la cadena a `DATABASE_URL`. No compartas ni subas la cadena a GitHub.
+- Crear una aplicación Checkout Pro usando Orders API en [Mercado Pago Developers](https://www.mercadopago.com.ar/developers/panel/app).
+- En credenciales de prueba, configurar MP_TEST_ACCESS_TOKEN y MP_TEST_SELLER_ID (ID de vendedor de prueba). El código solo acepta tokens TEST- y órdenes de prueba ORDTST.
+- Configurar webhooks de prueba para Order (Mercado Pago) hacia APP_URL/api/mercadopago/webhook. Copiar firma secreta en MP_WEBHOOK_SECRET.
+- Configurar MP_MODE=test SOLO en el entorno de prueba aislado; por defecto disabled. No existe modo de producción en este código.
+- Crear solicitud, emitir presupuesto, confirmar desde la cuenta o el enlace, entrar al checkout con medios de prueba y comprobar el webhook y la reconciliación. La order se crea con una clave de idempotencia estable por presupuesto; el reembolso total de prueba tiene su propia clave estable. La referencia, monto, moneda, vendedor y estado se verifican con GET a Mercado Pago. El redirect nunca valida un pago.
+- Si una orden falla o caduca, no se crea una segunda automáticamente. Revisar en Mercado Pago antes de habilitar un nuevo intento.
+- Documentación oficial: https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/create-order y https://www.mercadopago.com.ar/developers/es/docs/checkout-pro-orders/notifications.
 
-La aplicación solo escucha solicitudes cuando la variable está configurada y el esquema existe. No se necesitan claves de Neon en el navegador.
+## Pruebas y control de lanzamiento
 
-## Vercel
+Revisar en un Preview de Vercel:
+- Formulario, catálogo vacío/activo, componentes vacíos, varios juegos, datos inválidos, IDs inactivos, precios manipulados.
+- Activación y recuperación por correo; enlaces vencidos/revocados, dos admins con credenciales independientes, cliente no autorizado en /api/admin, acceso a solicitud ajena denegado.
+- Emitir/reemplazar/rechazar presupuesto; confirmar solo la versión actual; solicitudes repetidas y concurrentes.
+- Checkout Pro de pruebas: importe, moneda, referencia, webhook sin firma/firma alterada, notificación repetida y fuera de orden, pago pendiente/aprobado/rechazado/cancelado/reembolsado.
+- Confirmar que una optimización no pueda avanzar antes de un pago aprobado de prueba.
 
-1. Importá el repositorio en Vercel y seleccioná **Next.js** como preset (root: `./`).
-2. En **Environment Variables**, agregá `DATABASE_URL` con el valor copiado de Neon. Guardalo como una variable privada, nunca con el prefijo `NEXT_PUBLIC_`.
-3. Desplegá el proyecto. Si agregaste la variable después del primer deploy, volvé a desplegar.
-4. Probá seleccionar un juego, un plan y enviar una solicitud con tus datos de prueba.
-5. Corroborá en Neon que la fila exista y que el plan, juego y precio coincidan.
+Pendiente antes de cobros reales: MFA administrativo, auditoría especializada e integración real verificada, control antibot/limitación por IP en plataforma, expiración y limpieza periódica de sesiones/tokens/contadores, pruebas de concurrencia y casos adversos contra Neon, reintentos seguros de órdenes expiradas, mecanismos de reconciliación y alertas, consentimiento/política de privacidad/condiciones comerciales y habilitación de cuenta comercial. No usar este Preview para cobros ni datos reales.
 
-Para una prueba, usá una base independiente de producción. Confirmá las condiciones del plan de Vercel antes de usarlo para una actividad comercial.
+## Notas de seguridad y alcance
 
-## Pedidos
+Validación Zod, consultas parametrizadas, Argon2id, cookies HttpOnly/SameSite=Strict (Secure en producción), origen de mutaciones obligatorio, tokens aleatorios y almacenados como hash, registro de cambios administrativos, límites persistentes por correo y globales. Los paneles muestran los últimos 200 registros; no hay paginación ni calendario todavía. La activación administrativa usa la lista privada ADMIN_EMAILS y correo verificado. No habilitar pagos reales sin 2FA.
 
-Por ahora las solicitudes se consultan desde el SQL Editor de Neon:
+### Verificación en dos pasos de administradores
 
-```sql
-SELECT request_code, created_at, name, email, game_id, other_game, plan_id,
-       price_ars, device, goal, specs, notes, status
-FROM optimization_requests
-ORDER BY created_at DESC;
-```
+Aplicar `database/migrations/003_admin_mfa.sql` antes de desplegar la rama. Definir `MFA_ENCRYPTION_KEY` como secreto de 32 bytes en base64url (por ejemplo, generado localmente con `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))"`). No pegarlo en issues, commits o mensajes. Usar una clave distinta por entorno y conservar una copia segura: rotarla sin migrar los factores existentes impide descifrarlos.
 
-Para cambiar el estado de un pedido, reemplazá la referencia por su UUID:
+El primer inicio de sesión administrativo exige registrar TOTP con una aplicación autenticadora. Los siguientes exigen contraseña y un código; la sesión completa solo se crea tras validarlos. Guardar los ocho códigos de recuperación únicos que se muestran al enrolar. El restablecimiento de contraseña no elimina MFA. Los clientes conservan su inicio normal. Si se pierden autenticador y códigos, no hay recuperación automática por correo: definir un procedimiento verificable antes de producción. No activar cobros reales hasta validar las dos cuentas administrativas y su MFA integralmente.
 
-```sql
-UPDATE optimization_requests
-SET status = 'contacted'
-WHERE request_code = '00000000-0000-0000-0000-000000000000';
-```
+### Autoservicio (Preview)
 
-No existe un endpoint público de lectura de pedidos. El formulario guarda la solicitud; no procesa pagos, no envía correos automáticos y no ejecuta ajustes remotamente. La coordinación inicial es manual por email. Antes de publicar, definí condiciones del servicio, política de privacidad, datos de contacto y conservación de datos. Se incluyeron controles básicos del formulario y un límite anti-repetición por email; para tráfico público, conviene incorporar protección anti-bot/limitación por IP.
+`/optimizar` genera un plan local de pasos según hardware, juego y objetivo; no inventa FPS previstos, no envía datos importados ni necesita cuenta. `public/tools/mango-windows.ps1` ofrece diagnóstico de solo lectura y una prueba optativa del plan de energía existente en PCs de escritorio identificadas, previa confirmación explícita, con copia del plan previo y restauración verificable. No se solicita elevación, no se alteran protecciones ni políticas de ejecución. La herramienta requiere revisión y pruebas en más equipos antes de producción. El formulario anterior se conserva como soporte personalizado; no hay precios definitivos ni pagos reales habilitados.
 
-## Personalización
+### Acceso administrativo por usuario (Preview)
 
-- Juegos, planes y precios: `lib/catalog.js`.
-- Interfaz y contenido: `app/page.jsx`.
-- Diseño responsive: `app/globals.css`.
-- Validación y precio calculado del lado servidor: `lib/validate.js`.
-- Backend: `app/api/solicitudes/route.js`.
-- Base de datos: `database/schema.sql`.
+Aplicar `004_admin_username.sql`. Asignar los identificadores únicos a las cuentas administrativas ya autorizadas en Neon (sin publicar correos ni contraseñas en el repositorio). `ADMIN_AUTH_MODE=password_preview` permite acceso por usuario y contraseña en Vercel Preview exclusivamente; producción mantiene MFA obligatorio. La contraseña se establece mediante un enlace de activación de un solo uso (30 minutos) entregado de forma privada; no registrar contraseñas en el código ni enviarlas por chat. El optimizador y las solicitudes permanecen disponibles sin iniciar sesión.
 
-No se garantiza una mejora numérica de FPS: cada equipo y juego es diferente.
+### Flujo de autoservicio unificado
+
+La portada y `/optimizar` comparten el mismo formulario. Elegir categorías de optimización digital es obligatorio; hardware, videojuegos, objetivo, notas y mediciones son opcionales. Categorías provisionales sin precios comerciales. La ayuda personalizada y las solicitudes anteriores se mantienen en `/soporte`. El archivo PowerShell se personaliza exclusivamente mediante una lista allowlist de servicios; no interpola texto ni datos de hardware. El modo limpieza revisa solo temporales directos del usuario de más de siete días, permite moverlos a cuarentena tras confirmación y restaurarlos sin sobrescribir archivos. No elimina datos automáticamente ni promete liberar espacio sin descartar voluntariamente la cuarentena. El ajuste de energía es reversible y solo para escritorio confirmado. No se ejecuta automáticamente ni se eleva. Probar en distintos Windows antes de producción.
+
+
+### Catálogo individual (Preview)
+
+El catálogo de autoservicio incluye 19 ajustes filtrables por categoría y búsqueda. Los valores ARS son referencias provisionales internas; **no generan cobros, no se envían a Mercado Pago y no sustituyen un presupuesto aprobado**. Editarlos en `lib/individual-services.js`. Hardware, juegos, notas y mediciones siguen siendo opcionales. Solo los pasos seleccionados se incluyen en el plan, además de la comprobación inicial y final; los automáticos disponibles son temporales y energía en escritorio compatible. La descarga contiene solo las opciones automáticas seleccionadas y compatibles. El soporte humano conserva su flujo independiente y su catálogo administrable en Neon.
