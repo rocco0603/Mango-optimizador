@@ -1,7 +1,8 @@
 "use client";
+import { TECH_LABELS } from "../../lib/diagnostic.js";
 import { useEffect,useState } from "react";
 import { api,statusLabel } from "../../lib/client.js";
-import { formatPrice } from "../../lib/catalog.js";
+import { formatPrice,GAMES,GOALS } from "../../lib/catalog.js";
 const blank={name:"",description:"",price_ars:0,active:false};
 function ServiceEditor({service,save,busy}){
  const [v,setV]=useState(service||blank);const change=(k,x)=>setV(p=>({...p,[k]:x}));
@@ -13,7 +14,7 @@ function RequestCard({r,services,save,busy,paymentsEnabled}){
  const active=services.filter(s=>s.active),items=active.filter(s=>Object.hasOwn(chosen,s.id)).map(s=>({id:s.id,price_ars:chosen[s.id]}));
  const edit=key=>setChosen(p=>{const next={...p};if(Object.hasOwn(next,key))delete next[key];else next[key]=active.find(s=>s.id===key).price_ars;return next;});
  const [next,setNext]=useState("scheduled");
- return <article className="portal-card"><h3>{r.name} · {statusLabel(r.state)}</h3><p>{r.email} {r.contact&&"· "+r.contact}</p><p>Juegos: {r.games?.join(", ")} {r.other_game}</p><p>Objetivo: {r.goal} · {r.notes}</p><p>Estimado: {formatPrice(r.estimated_ars)} ARS</p><details><summary>Componentes y referencia</summary><p>{r.id}</p>{Object.entries(r.components||{}).map(([k,v])=><p key={k}>{k}: {v}</p>)}</details>
+ return <article className="portal-card"><h3>{r.name} · {statusLabel(r.state)}</h3><p>{r.email} {r.contact&&"· "+r.contact}</p><p>Uso: {r.games?.map(id=>id==="other"?r.other_game||"Otro":GAMES.find(g=>g.id===id)?.name||id).join(", ")}</p><p>Objetivo: {GOALS.find(g=>g.id===r.goal)?.name||r.goal} · {r.notes}</p><p>Estimado: {formatPrice(r.estimated_ars)} ARS</p><details><summary>Componentes y referencia</summary><p>{r.id}</p>{Object.entries(r.components||{}).map(([k,v])=><p key={k}>{TECH_LABELS[k]||k}: {k==="benchmarkGame"?(v==="other"?r.other_game||"Otro":GAMES.find(g=>g.id===v)?.name||v):v}</p>)}</details>
  {["pending","quoted"].includes(r.state)&&<details><summary>{r.state==="pending"?"Preparar presupuesto":"Modificar presupuesto"}</summary><form onSubmit={e=>{e.preventDefault();save({action:"quote",data:{requestId:r.id,items,notes}});}}>{active.map(s=><div className="field" key={s.id}><label><input type="checkbox" checked={Object.hasOwn(chosen,s.id)} onChange={()=>edit(s.id)}/> {s.name}</label>{Object.hasOwn(chosen,s.id)&&<input type="number" min={0} max={100000000} required step={1} value={chosen[s.id]} onChange={e=>setChosen(p=>({...p,[s.id]:Number(e.target.value)}))}/>}</div>)}<div className="field"><label>Notas del presupuesto<textarea maxLength={1000} value={notes} onChange={e=>setNotes(e.target.value)}/></label></div><p>Total: {formatPrice(items.reduce((n,i)=>n+i.price_ars,0))}</p><div className="portal-actions"><button disabled={busy||!items.length} className="primary">Enviar presupuesto</button><button disabled={busy} type="button" className="secondary" onClick={()=>{if(window.confirm("¿Rechazar esta solicitud?"))save({action:"reject",id:r.id});}}>Rechazar</button></div></form></details>}
  {r.total_ars!=null&&<p>Presupuesto: {formatPrice(r.total_ars)} ARS</p>}{r.payment_state&&<p>Pago (prueba): {statusLabel(r.payment_state)}</p>}
  {paymentsEnabled&&r.payment_state==="approved"&&<button className="secondary" disabled={busy} onClick={()=>{if(window.confirm("¿Solicitar el reembolso total del pago de prueba?"))save({action:"refund",id:r.id});}}>Reembolsar prueba</button>}

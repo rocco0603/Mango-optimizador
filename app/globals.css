@@ -156,3 +156,18 @@ footer{border-top:1px solid var(--line);background:#0b0e13}
 .service-option b{white-space:nowrap}
 .portal input[type=checkbox]{margin-inline-end:6px}
 @media(max-width:390px){.service-option{gap:8px;padding:12px}.service-option b{font-size:14px}}
+.hardware-help{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.hardware-help summary{color:var(--accent);cursor:pointer;font-weight:600}
+.hardware-help p{margin-top:10px;font-size:13px}
+.diagnostic-inputs{margin:18px 0;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:16px}
+.diagnostic-inputs h4,.mini-diagnostic h4{margin:0 0 8px;font-size:16px}
+.diagnostic-inputs>p{font-size:13px;margin:0 0 14px}
+.mini-diagnostic{margin:15px 0 8px;padding:14px 0;border-top:1px solid var(--line)}
+.diagnostic-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.diagnostic-metrics>div{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:10px}
+.diagnostic-metrics small{display:block;font-size:11px;color:var(--muted)}
+.diagnostic-metrics strong{font-size:20px;color:var(--accent);overflow-wrap:anywhere}
+.mini-diagnostic ul{padding-left:18px;font-size:13px;color:var(--text);margin:12px 0}
+.mini-diagnostic li+li{margin-top:7px}
+.mini-diagnostic>small{display:block;color:var(--muted);font-size:11px}
+@media(max-width:740px){.request-layout>.summary-card{grid-row:auto}.diagnostic-inputs{padding:12px}}
