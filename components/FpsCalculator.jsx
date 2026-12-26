@@ -4,7 +4,7 @@ import {GAMES} from "../lib/optimizer-catalog.js";
 import {cpu,gpu,fields,hardwareModelIdentity,hardwareModelFamilies,filteredHardwareModels} from "../lib/hardware-options.js";
 import {browserSignals,missingHardware,detectionFields,mergeDetectedHardware} from "../lib/browser-diagnostics.js";
 import {WINDOWS_INVENTORY_COMMAND,parseWindowsInventory} from "../lib/local-hardware.js";
-import {estimateMaximumFPS,FPS_REFERENCES} from "../lib/fps-estimates.js";
+import {getFpsEstimate,fpsEstimates,FPS_REFERENCES} from "../lib/fps-estimates.js";
 function HardwareInput({field,components,change,detect,busy,status}){
  const [key,label,options]=field;
  const [custom,setCustom]=useState(false);
@@ -55,7 +55,7 @@ export default function FpsCalculator(){
  const [game,setGame]=useState("pc-general"),[components,setComponents]=useState({});
  const [error,setError]=useState(""),[detectBusy,setDetectBusy]=useState(null),[fieldStatuses,setFieldStatuses]=useState({});
  const [inventoryText,setInventoryText]=useState(""),[inventoryGPUs,setInventoryGPUs]=useState([]),[inventoryMessage,setInventoryMessage]=useState(""),[copied,setCopied]=useState(false);
- const missing=missingHardware(components),fps=estimateMaximumFPS(components,game),detectionLock=useRef(false);
+ const missing=missingHardware(components),{fps,reason}=getFpsEstimate(components,game),detectionLock=useRef(false);
  const dirty=()=>setError("");
  const change=(key,value)=>{setFieldStatuses(p=>({...p,[key]:undefined}));setComponents(p=>({...p,[key]:value}));dirty();};
  function importInventory(){
@@ -115,7 +115,8 @@ export default function FpsCalculator(){
    {error&&<p role="alert" className="feedback error">{error}</p>}
   </section>
   <div className="fps-calculation-result"><section className="fps-panel fps-sidebar-card"><div className="fps-panel-heading"><div><h2>Rendimiento esperado</h2><p className="muted">1080p · gráficos mínimos competitivos</p></div></div>
- {game==="pc-general"?<div className="fps-wait"><p>Elegí un juego para calcular sus FPS.</p></div>:missing.length?<div className="fps-wait"><p>Completá los componentes faltantes.</p><div className="missing-chips">{missing.map(x=><span key={x}>{x}</span>)}</div></div>:<div className="fps-result-list" aria-live="polite"><article className="fps-game-result"><div className="fps-game-label"><span>{GAMES.find(g=>g.id===game)?.name}</span>{FPS_REFERENCES[game]?.scenario&&<small>{FPS_REFERENCES[game].scenario}</small>}</div>{fps!==null?<strong>~{fps} <small>FPS</small></strong>:<small>Sin datos suficientes para esta combinación.</small>}</article></div>}
- <p className="fps-disclaimer">Estimación orientativa del potencial del equipo bien configurado. No es un mínimo estable medido ni una mejora garantizada tras comprar una optimización. <a href={FPS_REFERENCES[game]?.source||"https://www.pc-metrics.com/en/fps/rtx-4060/"} target="_blank" rel="noreferrer">Referencia del juego</a> · <a href="https://github.com/emilioagustin83/pc-game-fps-dataset" target="_blank" rel="noreferrer">Datos GPU (CC BY 4.0)</a>.</p></section><a className="secondary button fps-back-plans" href="/#optimizar">Ver planes de optimización →</a><a className="secondary button fps-back-plans" href="/benchmark">Comparar FPS medidos antes y después →</a></div>
+ {game==="pc-general"?<div className="fps-wait"><p>Elegí un juego para calcular sus FPS.</p></div>:missing.length?<div className="fps-wait"><p>Completá los componentes faltantes.</p><div className="missing-chips">{missing.map(x=><span key={x}>{x}</span>)}</div></div>:<div className="fps-result-list" aria-live="polite"><article className="fps-game-result"><div className="fps-game-label"><span>{GAMES.find(g=>g.id===game)?.name}</span>{FPS_REFERENCES[game]?.scenario&&<small>{FPS_REFERENCES[game].scenario}</small>}</div>{fps!==null?<strong>~{fps} <small>FPS</small></strong>:<small>{reason}</small>}</article></div>}
+ {fps!==null&&<details className="hardware-guide"><summary>Ver otros juegos con este equipo</summary><div className="fps-result-list">{fpsEstimates(components,GAMES.filter(g=>g.id!==game&&FPS_REFERENCES[g.id]).map(g=>g.id)).map(result=><article key={result.id} className="fps-game-result"><div className="fps-game-label"><span>{GAMES.find(g=>g.id===result.id)?.name}</span>{result.scenario&&<small>{result.scenario}</small>}</div>{result.fps===null?<small>Sin referencia</small>:<strong>~{result.fps} <small>FPS</small></strong>}</article>)}</div></details>}
+ <p className="fps-disclaimer">Estimación orientativa del potencial del equipo bien configurado. No es un mínimo estable medido ni una mejora garantizada tras comprar una optimización. <a href={FPS_REFERENCES[game]?.source||"https://www.pc-metrics.com/en/fps/rtx-4060/"} target="_blank" rel="noreferrer">Referencia del juego</a> · Modelo experimental; fuentes de GPU en revisión antes de publicación comercial.</p></section><a className="secondary button fps-back-plans" href="/#optimizar">Ver planes de optimización →</a><a className="secondary button fps-back-plans" href="/benchmark">Comparar FPS medidos antes y después →</a></div>
  </div>;
 }
