@@ -1,7 +1,7 @@
 # Mango Optimizador - Windows PowerShell 5.1
 # MANGO_PROFILE
 $ErrorActionPreference = 'Stop'
-$allowed = @('cleanup','gaming','visual','energy')
+$allowed = @('cleanup','gaming','visual','energy','storage')
 function Assert-LocalAdmin {
     if ($PSVersionTable.PSEdition -ne 'Desktop' -or $PSVersionTable.PSVersion.Major -ne 5) { throw 'Abri con Windows PowerShell 5.1.' }
     $os = Get-CimInstance Win32_OperatingSystem
@@ -72,6 +72,16 @@ function Clear-OldTemporaryFiles {
     }
     Write-Host "Enviados a Papelera: $moved de $($files.Count)."
 }
+function Optimize-SystemStorage {
+    $drive=$env:SystemDrive
+    if ($drive -notmatch '^[A-Za-z]:$') { throw 'No se detecto una unidad de sistema compatible.' }
+    $volume=Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$drive'"
+    if (-not $volume -or $volume.DriveType -ne 3 -or $volume.FileSystem -notin @('NTFS','ReFS')) { throw 'La unidad del sistema no es una unidad fija compatible.' }
+    Write-Host "Optimizando $drive con la operacion apropiada al medio. Puede tardar varios minutos."
+    & "$env:SystemRoot\System32\defrag.exe" $drive /O /U
+    if ($LASTEXITCODE -ne 0) { throw "Windows no confirmo la optimizacion de la unidad (codigo $LASTEXITCODE)." }
+    Write-Host 'Optimizacion de almacenamiento completada por Windows.'
+}
 $settings=@{
     gaming=@(
         @('HKCU:\Software\Microsoft\GameBar','AutoGameModeEnabled',1),
@@ -88,7 +98,7 @@ try {
     Assert-LocalAdmin
     Write-Host ('Mango: ' + ($MangoServices -join ', '))
     Write-Host ('Perfil de Windows afectado: ' + [Security.Principal.WindowsIdentity]::GetCurrent().Name)
-    Write-Host 'Gaming desactiva grabacion en segundo plano. Visual desactiva transparencia y animaciones de barra. Energia puede aumentar consumo y temperatura.'
+    Write-Host 'Gaming desactiva grabacion en segundo plano. Visual desactiva transparencia y animaciones de barra. Energia puede aumentar consumo y temperatura. Almacenamiento ejecuta mantenimiento de la unidad de Windows y puede tardar.'
     if ((Read-Host 'Escribi APLICAR para crear el punto de restauracion y ejecutar solo los modulos elegidos') -cne 'APLICAR') { throw 'Cancelado. Sin cambios.' }
     New-MangoCheckpoint
     $backup=@()
@@ -107,6 +117,7 @@ try {
             if ($settings.ContainsKey($module)) { foreach($entry in $settings[$module]) { Set-Dword $entry[0] $entry[1] $entry[2] } }
             elseif ($module -eq 'energy') { Enable-HighPerformance }
             elseif ($module -eq 'cleanup') { Clear-OldTemporaryFiles }
+            elseif ($module -eq 'storage') { Optimize-SystemStorage }
             Write-Host "Modulo finalizado: $module"
         } catch { $failed+=$module; Write-Host ("Modulo no completado ($module): " + $_.Exception.Message) -ForegroundColor Yellow }
     }
