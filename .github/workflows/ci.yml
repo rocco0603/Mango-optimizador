@@ -35,4 +35,7 @@ jobs:
           psql -h localhost -U mango_ci -d mango_ci -v ON_ERROR_STOP=1 -f database/schema.sql
           psql -h localhost -U mango_ci -d mango_ci -v ON_ERROR_STOP=1 -f database/migrations/002_personalized.sql
           psql -h localhost -U mango_ci -d mango_ci -v ON_ERROR_STOP=1 -f database/migrations/002_personalized.sql
+          psql -h localhost -U mango_ci -d mango_ci -v ON_ERROR_STOP=1 -f database/migrations/003_admin_mfa.sql
+          psql -h localhost -U mango_ci -d mango_ci -v ON_ERROR_STOP=1 -f database/migrations/003_admin_mfa.sql
           psql -h localhost -U mango_ci -d mango_ci -v ON_ERROR_STOP=1 -f database/test_migration.sql
+          psql -h localhost -U mango_ci -d mango_ci -v ON_ERROR_STOP=1 -f database/test_mfa.sql

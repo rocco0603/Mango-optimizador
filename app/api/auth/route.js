@@ -5,12 +5,15 @@ import { emailSchema,passwordSchema,tokenSchema } from "../../../lib/validate.js
 import { issueToken,tokenHash,adminAllowed } from "../../../lib/domain.js";
 import { emailLink,mailReady } from "../../../lib/mail.js";
 import { session,createSession,logout } from "../../../lib/auth.js";
+import { startAdminMfa,finishAdminMfa,cancelAdminMfa } from "../../../lib/admin-mfa.js";
 import { input,reply,failure,HttpError } from "../../../lib/http.js";
 export const runtime="nodejs";
 const schema=z.discriminatedUnion("action",[
  z.object({action:z.literal("link"),email:emailSchema,admin:z.boolean().default(false)}).strict(),
  z.object({action:z.literal("activate"),token:tokenSchema,password:passwordSchema}).strict(),
  z.object({action:z.literal("login"),email:emailSchema,password:z.string().min(1).max(128)}).strict(),
+ z.object({action:z.literal("mfa"),code:z.string().trim().min(6).max(35).regex(/^(?:\d{6}|[0-9A-Fa-f-]{32,35})$/)}).strict(),
+ z.object({action:z.literal("cancelMfa")}).strict(),
  z.object({action:z.literal("logout")}).strict()
 ]);
 export async function GET(request){try{return reply({account:await session(db(),request)});}catch(e){return failure(e);}}
@@ -19,6 +22,8 @@ export async function POST(request){
   const d=await input(request,schema),sql=db();
   if(d.action==="logout")return reply({ok:true},200,{"Set-Cookie":await logout(sql,request)});
   if(!await rateLimit(sql,"auth:global",120,60))throw new HttpError(429,"Demasiados intentos.");
+  if(d.action==="cancelMfa")return reply({ok:true},200,{"Set-Cookie":await cancelAdminMfa(sql,request)});
+  if(d.action==="mfa"){const verified=await finishAdminMfa(sql,request,d.code);return reply(verified.body,200,{"Set-Cookie":verified.cookie});}
   if(d.action==="link"){
    if(!mailReady()||!process.env.ADMIN_EMAILS)throw new HttpError(503,"El acceso por correo todavía no está configurado.");
    if(!await rateLimit(sql,"auth-link:"+d.email,3,900))throw new HttpError(429,"Esperá antes de solicitar otro enlace.");
@@ -45,6 +50,7 @@ export async function POST(request){
     sql`WITH consumed AS (UPDATE mango_account_tokens SET used_at=now() WHERE token_hash=${hash} AND used_at IS NULL AND expires_at>now() RETURNING account_id),
     updated AS (UPDATE mango_accounts SET password_hash=${passwordHash},verified_at=now() WHERE id IN(SELECT account_id FROM consumed) RETURNING id),
     other_tokens AS (UPDATE mango_account_tokens SET used_at=now() WHERE account_id IN(SELECT id FROM updated) AND token_hash<>${hash} AND used_at IS NULL),
+    removed_challenges AS (DELETE FROM mango_admin_mfa_challenges WHERE account_id IN(SELECT id FROM updated)),
     removed AS (DELETE FROM mango_sessions WHERE account_id IN(SELECT id FROM updated)) SELECT id FROM updated`
    ]);
    if(!rows.length)throw new HttpError(400,"Enlace inválido o vencido.");
@@ -54,6 +60,7 @@ export async function POST(request){
   const [a]=await sql`SELECT id,email,role,password_hash FROM mango_accounts WHERE email=${d.email} AND verified_at IS NOT NULL`;
   const valid=a?.password_hash?await argon2.verify(a.password_hash,d.password):(await argon2.hash(d.password,{type:argon2.argon2id,memoryCost:19456,timeCost:2,parallelism:1}),false);
   if(!valid||(a.role==="admin"&&!adminAllowed(a.email,process.env.ADMIN_EMAILS)))throw new HttpError(401,"Credenciales incorrectas.");
+  if(a.role==="admin"){const challenge=await startAdminMfa(sql,a);return reply(challenge.body,200,{"Set-Cookie":challenge.cookie});}
   return reply({ok:true,role:a.role},200,{"Set-Cookie":await createSession(sql,a)});
  }catch(e){return failure(e);}
 }

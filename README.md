@@ -39,3 +39,9 @@ Pendiente antes de cobros reales: MFA administrativo, auditoría especializada e
 ## Notas de seguridad y alcance
 
 Validación Zod, consultas parametrizadas, Argon2id, cookies HttpOnly/SameSite=Strict (Secure en producción), origen de mutaciones obligatorio, tokens aleatorios y almacenados como hash, registro de cambios administrativos, límites persistentes por correo y globales. Los paneles muestran los últimos 200 registros; no hay paginación ni calendario todavía. La activación administrativa usa la lista privada ADMIN_EMAILS y correo verificado. No habilitar pagos reales sin 2FA.
+
+### Verificación en dos pasos de administradores
+
+Aplicar `database/migrations/003_admin_mfa.sql` antes de desplegar la rama. Definir `MFA_ENCRYPTION_KEY` como secreto de 32 bytes en base64url (por ejemplo, generado localmente con `node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64url'))"`). No pegarlo en issues, commits o mensajes. Usar una clave distinta por entorno y conservar una copia segura: rotarla sin migrar los factores existentes impide descifrarlos.
+
+El primer inicio de sesión administrativo exige registrar TOTP con una aplicación autenticadora. Los siguientes exigen contraseña y un código; la sesión completa solo se crea tras validarlos. Guardar los ocho códigos de recuperación únicos que se muestran al enrolar. El restablecimiento de contraseña no elimina MFA. Los clientes conservan su inicio normal. Si se pierden autenticador y códigos, no hay recuperación automática por correo: definir un procedimiento verificable antes de producción. No activar cobros reales hasta validar las dos cuentas administrativas y su MFA integralmente.
