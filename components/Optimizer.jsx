@@ -24,8 +24,8 @@ export default function Optimizer(){
    <div className="estimate-line" aria-live="polite"><span>Total</span><strong>{formatPrice(quote.total)} <small>ARS</small></strong></div>
    <button type="submit" form="mango-builder" className="primary generate-button" disabled={!selected.length||downloadBusy}>{downloadBusy?"Preparando…":"Descargar archivo de prueba"}</button>
    <p className="payment-note">Los pagos todavía no están habilitados. La descarga es de prueba, sin cobro.</p>
-   <ul className="purchase-assurances"><li>✓ Punto de restauración verificado</li><li>✓ Solo se aplican los módulos elegidos</li><li>✓ Sin cambiar protecciones de seguridad</li></ul>
-   <p className="payment-note">Windows 10/11 · permisos de administrador. Los resultados dependen del equipo. Los archivos requieren validación en una máquina de prueba antes de la venta.</p></aside>
+   <ul className="purchase-assurances"><li>✓ Punto de restauración antes de aplicar</li><li>✓ Análisis previo, historial y reversión compatible</li><li>✓ Solo se aplican los módulos elegidos</li></ul>
+   <p className="payment-note">Windows 10/11 · permisos de administrador. El modo Analizar no modifica Windows. El historial distingue ajustes reversibles y mantenimiento. La restauración individual es experimental: falta validarla en una máquina virtual antes de la venta.</p></aside>
   </div>
   {selected.length>0&&<div className="mobile-quote"><div><small>{selected.length} {selected.length===1?"módulo":"módulos"}{quote.complete?" · 10% de descuento":""}</small><strong>{formatPrice(quote.total)} <small>ARS</small></strong></div><a className="primary button" href="#resumen-compra">Ver selección</a></div>}
  </section>;
