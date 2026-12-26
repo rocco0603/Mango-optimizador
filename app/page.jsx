@@ -40,9 +40,9 @@ export default function Home(){
  const [busy,setBusy]=useState(false),[feedback,setFeedback]=useState(null);
  const load=()=>{setCatalogError(false);fetch("/api/services",{cache:"no-store"}).then(async r=>{if(!r.ok)throw Error();return r.json();}).then(d=>setServices(d.services)).catch(()=>{setServices(null);setCatalogError(true);});};
  useEffect(load,[]);
- const change=(k,v)=>setForm(p=>({...p,[k]:v}));
+ const change=(k,v)=>{setForm(p=>({...p,[k]:v}));if(step===2&&(k==="goal"||k==="otherGame"))setFeedback(null);};
  const hardware=(k,v)=>setComponents(p=>({...p,[k]:v,...(k==="cpuBrand"?{cpuModel:""}:k==="gpuBrand"?{gpuModel:""}:{})}));
- const toggle=(setter,id)=>setter(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);
+ const toggle=(setter,id)=>{setter(p=>p.includes(id)?p.filter(x=>x!==id):[...p,id]);setFeedback(null);};
  const chosen=(services||[]).filter(s=>selected.includes(s.id)),total=chosen.reduce((n,s)=>n+s.price_ars,0);
  const advance=()=>{
   setFeedback(null);
