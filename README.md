@@ -74,3 +74,5 @@ La portada y `/optimizar` comparten el catálogo granular de 19 ajustes con prec
 ## Diagnóstico web de FPS
 
 No requiere archivos importados ni FPS introducidos manualmente. La detección explícita del navegador recoge, cuando están disponibles, el renderer WebGL, hilos lógicos, memoria aproximada, sistema, pantalla y tipo de conexión; mide además la cadencia de animación del navegador (no FPS de videojuegos). Los datos permanecen en el cliente. CPU, GPU y RAM deben completarse para generar recomendaciones de máximo rendimiento personalizadas; el plan general sigue disponible sin hardware. No se estiman ni garantizan FPS de videojuegos.
+
+Los componentes se pueden completar mediante menús manuales. `Detectar todo` y los botones de detección individual rellenan únicamente los campos con señales fiables; no reemplazan datos manuales. La RAM aproximada, los hilos de CPU y la cadencia de pantalla se muestran como pistas, no como especificaciones confirmadas. El diagnóstico de FPS se encuentra en la columna derecha.
