@@ -1,0 +1,90 @@
+"use client";
+import {useState,useEffect,useRef} from "react";
+import {GAMES} from "../lib/optimizer-catalog.js";
+import {cpu,gpu,fields,hardwareModelIdentity,hardwareModelFamilies,filteredHardwareModels} from "../lib/hardware-options.js";
+import {browserSignals,missingHardware,detectionFields,mergeDetectedHardware} from "../lib/browser-diagnostics.js";
+import {estimateMaximumFPS,FPS_REFERENCES} from "../lib/fps-estimates.js";
+function HardwareInput({field,components,change,detect,busy,status}){
+ const [key,label,options]=field;
+ const [custom,setCustom]=useState(false);
+ const [brand,setBrand]=useState(""),[family,setFamily]=useState("");
+ const catalog=key==="cpuModel"?cpu:key==="gpuModel"?gpu:null;
+ const groups=catalog?filteredHardwareModels(key,brand,family):null;
+ const list=groups?Object.values(groups).flat():options;
+ const value=components[key]||"";
+ const identity=catalog?hardwareModelIdentity(key,value):{};
+ const families=catalog?[...new Set([...hardwareModelFamilies(key,brand),...(identity.brand===brand&&identity.family?[identity.family]:[])])]:[];
+ const customOption=value&&!list.includes(value)?value:null;
+ const exact=status?.kind==="found"&&value===status.value;
+ // A detected model selects its own independent brand and family filters.
+ useEffect(()=>{if(exact){setCustom(false);if(catalog){const found=hardwareModelIdentity(key,value);setBrand(found.brand);setFamily(found.family);}}},[exact,key,value,catalog]);
+ function chooseBrand(next){
+  setBrand(next);setFamily("");
+  if(value&&next&&identity.brand!==next){setCustom(false);change(key,"");}
+ }
+ function chooseFamily(next){
+  setFamily(next);
+  if(value&&next&&identity.family!==next){setCustom(false);change(key,"");}
+ }
+ function chooseModel(next){
+  if(next==="__custom"){setCustom(true);change(key,"");return;}
+  setCustom(false);change(key,next);
+  if(catalog&&next){const found=hardwareModelIdentity(key,next);if(found.brand){setBrand(found.brand);setFamily(found.family);}}
+ }
+ return <div className="field hardware-field">
+  <label htmlFor={key}>{label}</label>
+  {catalog&&<div className="hardware-model-filters">
+   <div><label htmlFor={key+"-brand"}>Marca</label><select id={key+"-brand"} value={brand} onChange={e=>chooseBrand(e.target.value)}><option value="">Todas</option>{Object.keys(catalog).map(name=><option key={name} value={name}>{name}</option>)}</select></div>
+   <div><label htmlFor={key+"-family"}>Serie</label><select id={key+"-family"} value={family} disabled={!brand||!families.length} onChange={e=>chooseFamily(e.target.value)}><option value="">Todas</option>{families.map(name=><option key={name} value={name}>{name}</option>)}</select></div>
+  </div>}
+  <select id={key} value={custom?"__custom":value} onChange={e=>chooseModel(e.target.value)}>
+   <option value="">{catalog?"Seleccioná el modelo":"Seleccioná una opción"}</option>
+   {groups?Object.entries(groups).map(([name,models])=><optgroup key={name} label={name}>{models.map(x=><option key={x} value={x}>{x}</option>)}</optgroup>):options.map(x=><option key={x} value={x}>{x}</option>)}
+   {customOption&&<option value={customOption}>{customOption}</option>}
+   <option value="__custom">Otro (escribir manualmente)</option>
+  </select>
+  {custom&&<input aria-label={label+" personalizado"} maxLength={100} value={value} placeholder="Escribí el dato" onChange={e=>change(key,e.target.value)}/>}
+  {["gpuModel","os"].includes(key)&&<button className="hardware-detect-one" type="button" disabled={Boolean(busy)} onClick={()=>{setCustom(false);detect(key);}}>{busy===key?"Detectando…":"Detectar automáticamente"}</button>}
+  {status&&<small role="status" className={"field-detection "+(exact?"found":"")}>{status.kind==="found"&&!exact&&value?"Se conservó el dato manual.":status.kind==="found"&&!exact?"No se completó por incompatibilidad. Revisá el menú.":status.message}</small>}
+ </div>;
+}
+
+
+export default function FpsCalculator(){
+ const [game,setGame]=useState("pc-general"),[components,setComponents]=useState({});
+ const [error,setError]=useState(""),[detectBusy,setDetectBusy]=useState(null),[fieldStatuses,setFieldStatuses]=useState({});
+ const missing=missingHardware(components),fps=estimateMaximumFPS(components,game),detectionLock=useRef(false);
+ const dirty=()=>setError("");
+ const change=(key,value)=>{setFieldStatuses(p=>({...p,[key]:undefined}));setComponents(p=>({...p,[key]:value}));dirty();};
+ async function detectHardware(target="all"){
+  if(detectionLock.current)return;
+  detectionLock.current=true;setDetectBusy(target);dirty();
+  try{
+   let renderer="";
+   if(target==="all"||target==="gpuModel"){
+    try{const canvas=document.createElement("canvas"),gl=canvas.getContext("webgl2")||canvas.getContext("webgl");const ext=gl?.getExtension("WEBGL_debug_renderer_info");if(ext)renderer=String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)||"");gl?.getExtension("WEBGL_lose_context")?.loseContext();}catch{}
+   }
+   // Read only useful browser signals; no exact CPU/RAM model is guessed.
+   const data=browserSignals({platform:navigator.platform,userAgentData:navigator.userAgentData},{},renderer);
+   const {values,statuses}=detectionFields(data,target);
+   const shown=Object.fromEntries(Object.entries(statuses).filter(([key])=>["gpuModel","os"].includes(key)));
+   setComponents(p=>mergeDetectedHardware(p,values,data));
+   setFieldStatuses(p=>({...p,...Object.fromEntries(Object.entries(shown).map(([key,status])=>[key,{...status,value:values[key]}]))}));
+  }catch{setError("No pudimos leer los datos del navegador. Podés completar los componentes manualmente.");}
+  finally{detectionLock.current=false;setDetectBusy(null);}
+ }
+
+
+ return <div className="builder-layout fps-page-layout">
+  <section className="flow-section fps-inputs" id="hardware-panel">
+   <div className="field fps-game-select"><label htmlFor="game">Juego</label><select id="game" value={game} onChange={e=>setGame(e.target.value)}>{GAMES.filter(g=>g.id!=="other").map(g=><option key={g.id} value={g.id}>{g.id==="pc-general"?"Seleccioná un juego":g.name}</option>)}</select></div>
+   <div className="hardware-discovery"><div className="discovery-copy"><h3>Tu computadora</h3><p className="muted">Detectá gráfica y sistema si tu navegador lo permite. Completá el resto manualmente.</p></div><button type="button" className="primary detect-button" disabled={Boolean(detectBusy)} onClick={()=>detectHardware("all")}>{detectBusy==="all"?"Detectando…":"Detectar disponibles"}</button></div>
+   <div className="hardware-grid">{fields.map(field=><HardwareInput key={field[0]} field={field} components={components} change={change} detect={detectHardware} busy={detectBusy} status={fieldStatuses[field[0]]}/>)}</div>
+   <details className="hardware-guide"><summary>¿Cómo encuentro los datos de mi equipo?</summary><ol><li>Presioná <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> para abrir el Administrador de tareas.</li><li>En <strong>Rendimiento</strong>, revisá el modelo de CPU, GPU y la memoria instalada.</li></ol><p className="muted">El navegador no puede saber con precisión el modelo del procesador ni la RAM instalada.</p></details>
+   {error&&<p role="alert" className="feedback error">{error}</p>}
+  </section>
+  <div className="fps-calculation-result"><section className="fps-panel fps-sidebar-card"><div className="fps-panel-heading"><div><h2>Rendimiento esperado</h2><p className="muted">1080p · gráficos mínimos competitivos</p></div></div>
+ {game==="pc-general"?<div className="fps-wait"><p>Elegí un juego para calcular sus FPS.</p></div>:missing.length?<div className="fps-wait"><p>Completá los componentes faltantes.</p><div className="missing-chips">{missing.map(x=><span key={x}>{x}</span>)}</div></div>:<div className="fps-result-list" aria-live="polite"><article className="fps-game-result"><div className="fps-game-label"><span>{GAMES.find(g=>g.id===game)?.name}</span>{FPS_REFERENCES[game]?.scenario&&<small>{FPS_REFERENCES[game].scenario}</small>}</div>{fps!==null?<strong>~{fps} <small>FPS</small></strong>:<small>Sin datos suficientes</small>}</article></div>}
+ <p className="fps-disclaimer">Estimación del potencial del equipo bien configurado. No representa una mejora garantizada tras comprar una optimización. <a href={FPS_REFERENCES[game]?.source||"https://www.pc-metrics.com/en/fps/rtx-4060/"} target="_blank" rel="noreferrer">Referencia del juego</a> · <a href="https://github.com/emilioagustin83/pc-game-fps-dataset" target="_blank" rel="noreferrer">Datos GPU (CC BY 4.0)</a>.</p></section><a className="secondary button fps-back-plans" href="/#optimizar">Ver planes de optimización →</a></div>
+ </div>;
+}
