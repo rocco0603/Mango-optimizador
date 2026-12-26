@@ -1,3 +1,4 @@
-import {redirect} from "next/navigation";
-// Preserve old links without showing the retired guided-service checkout.
-export default function Support(){redirect("/#preguntas");}
+import SiteHeader from "../../components/SiteHeader.jsx";
+import {getContact} from "../../lib/contact.js";
+export const dynamic="force-dynamic";
+export default function Support(){const {phone}=getContact();const href=phone?"https://wa.me/"+phone+"?text="+encodeURIComponent("Hola Mango, necesito ayuda con la optimización de mi PC."):"";return <><SiteHeader page="soporte"/><main className="container mango-main"><section className="mango-intro"><div><h1>¿Necesitás ayuda?</h1><p>Consultanos por una optimización, tu compra o un problema con el archivo.</p></div></section><section className="support-contact"><h2>Escribinos por WhatsApp</h2><p className="muted">Contanos qué necesitás. No compartas contraseñas, números de tarjeta ni códigos de seguridad.</p>{href?<a className="primary button" href={href} target="_blank" rel="noopener noreferrer">Abrir WhatsApp ↗</a>:<p>Contacto pendiente de configuración.</p>}</section><section className="mango-faq"><h2>Respuestas rápidas</h2><a href="/#preguntas">Preguntas frecuentes →</a></section></main></>;}
