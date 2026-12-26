@@ -68,7 +68,7 @@ No se garantiza una mejora numérica de FPS: cada equipo y juego es diferente.
 
 ## Optimizador de autoservicio
 
-La portada y `/optimizar` comparten el catálogo granular de 19 ajustes con precios orientativos en ARS (no son cobros). La selección, los diagnósticos importados y el plan se procesan en el navegador sin iniciar sesión. `public/tools/mango-windows.ps1` es una herramienta experimental que ofrece pasos reversibles y requiere consentimiento local. El formulario comercial anterior está en `/soporte` y mantiene su API y base de datos original. No se incluyen aquí las nuevas cuentas, pagos ni migraciones de la rama de desarrollo.
+La portada ofrece cinco módulos automatizados con precios de referencia en ARS. `/optimizar` redirige al catálogo y `/fps` es una herramienta independiente y gratuita. Los cinco módulos suman $50.000 y el pack completo aplica 10% de descuento automáticamente ($45.000). `public/tools/mango-windows.ps1` es una herramienta experimental que ofrece pasos reversibles y requiere consentimiento local. El formulario comercial anterior está en `/soporte` y mantiene su API y base de datos original. No se incluyen aquí las nuevas cuentas, pagos ni migraciones de la rama de desarrollo.
 
 
 ## Diagnóstico web de FPS
@@ -91,3 +91,7 @@ Referencias:
 La página pública ahora integra el juego con el formulario de hardware y descarga un único archivo PS1 con los módulos seleccionados: limpieza de temporales, Game Mode/captura, visual y energía. No hay checkout ni entrega protegida por pago en esta versión; los precios son provisionales. El script requiere Windows PowerShell 5.1 y administrador, anuncia los cambios y verifica un punto de restauración nuevo antes de aplicar cualquier módulo. Si Windows no lo crea (incluido el límite de 24 horas), se detiene. Los temporales antiguos directos de la carpeta estándar van a la Papelera con confirmación; el espacio se libera al vaciarla. No se cambian protecciones ni políticas de ejecución. Se guarda copia JSON de valores previos de registro y plan energético. Se requiere probar en VM Windows antes de producción comercial.
 
 Fortnite: objetivo redondeado de 290 a partir de benchmarks de Ryzen 5 5600 + RTX 5060 de aproximadamente 292 y 303 FPS promedio en modo Rendimiento 1080p. Los índices relativos de CPU y GPU estiman el cuello de botella; no representa FPS mínimos garantizados ni 1% lows. [Benchmark independiente](https://www.bestcomp.cz/herni-testy/kolik-fps-ma-rtx-5060/).
+
+
+## Catálogo comercial y calculadora independiente
+Cinco módulos: limpieza, gaming, visual, energía y mantenimiento de la unidad del sistema. El último usa defrag /O /U en una unidad fija compatible; Windows decide la operación apropiada al medio. La descarga de prueba sigue sin cobro ni entrega protegida; no se ha conectado el checkout. El precio y descuento se calculan desde el mismo catálogo, sin importar si se elige el pack o los cinco módulos por separado. La página /fps solo ofrece detección web de GPU y sistema operativo: CPU, memoria y formato del equipo se completan manualmente. No es requisito para ninguna compra ni modifica los archivos elegidos.
