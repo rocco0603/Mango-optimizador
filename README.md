@@ -57,3 +57,8 @@ Aplicar `004_admin_username.sql`. Asignar los identificadores únicos a las cuen
 ### Flujo de autoservicio unificado
 
 La portada y `/optimizar` comparten el mismo formulario. Elegir categorías de optimización digital es obligatorio; hardware, videojuegos, objetivo, notas y mediciones son opcionales. Categorías provisionales sin precios comerciales. La ayuda personalizada y las solicitudes anteriores se mantienen en `/soporte`. El archivo PowerShell se personaliza exclusivamente mediante una lista allowlist de servicios; no interpola texto ni datos de hardware. El modo limpieza revisa solo temporales directos del usuario de más de siete días, permite moverlos a cuarentena tras confirmación y restaurarlos sin sobrescribir archivos. No elimina datos automáticamente ni promete liberar espacio sin descartar voluntariamente la cuarentena. El ajuste de energía es reversible y solo para escritorio confirmado. No se ejecuta automáticamente ni se eleva. Probar en distintos Windows antes de producción.
+
+
+### Catálogo individual (Preview)
+
+El catálogo de autoservicio incluye 19 ajustes filtrables por categoría y búsqueda. Los valores ARS son referencias provisionales internas; **no generan cobros, no se envían a Mercado Pago y no sustituyen un presupuesto aprobado**. Editarlos en `lib/individual-services.js`. Hardware, juegos, notas y mediciones siguen siendo opcionales. Solo los pasos seleccionados se incluyen en el plan, además de la comprobación inicial y final; los automáticos disponibles son temporales y energía en escritorio compatible. La descarga contiene solo las opciones automáticas seleccionadas y compatibles. El soporte humano conserva su flujo independiente y su catálogo administrable en Neon.
