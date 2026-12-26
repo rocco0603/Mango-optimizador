@@ -2,10 +2,12 @@
 # MANGO_PROFILE
 $ErrorActionPreference = 'Stop'
 $allowed = @('cleanup','gaming','visual','energy','storage')
-function Assert-LocalAdmin {
+function Assert-WindowsClient {
     if ($PSVersionTable.PSEdition -ne 'Desktop' -or $PSVersionTable.PSVersion.Major -ne 5) { throw 'Abri con Windows PowerShell 5.1.' }
     $os = Get-CimInstance Win32_OperatingSystem
     if ($os.ProductType -ne 1 -or [int]$os.BuildNumber -lt 10240) { throw 'Solo Windows 10/11 de escritorio.' }
+}
+function Assert-LocalAdmin {
     $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) { throw 'Se requieren permisos de administrador. No se elevara automaticamente.' }
 }
@@ -58,10 +60,14 @@ function Get-SafeTemp {
     if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Temporal no compatible.' }
     return $actual
 }
+function Get-OldTemporaryFiles([string]$temp,[datetime]$limit) {
+    $files=@(Get-ChildItem -LiteralPath $temp -File | Where-Object { $_.LastWriteTime -lt $limit -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } | Select-Object -First 500)
+    return $files
+}
 function Clear-OldTemporaryFiles {
     $temp=Get-SafeTemp
     $limit=(Get-Date).AddDays(-7)
-    $files=@(Get-ChildItem -LiteralPath $temp -File | Where-Object { $_.LastWriteTime -lt $limit -and -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } | Select-Object -First 500)
+    $files=@(Get-OldTemporaryFiles $temp $limit)
     if ($files.Count -eq 0) { Write-Host 'No hay temporales antiguos compatibles.'; return 'no-needed' }
     $bytes=($files | Measure-Object Length -Sum).Sum
     Write-Host ("Temporales: " + $files.Count + " (" + [Math]::Round($bytes/1MB,2) + " MB). Solo archivos directos; no carpetas.")
@@ -81,11 +87,15 @@ function Clear-OldTemporaryFiles {
     if ($moved -eq $files.Count) { return "completed" }
     return "partial"
 }
-function Optimize-SystemStorage {
+function Get-CompatibleSystemDrive {
     $drive=$env:SystemDrive
     if ($drive -notmatch '^[A-Za-z]:$') { throw 'No se detecto una unidad de sistema compatible.' }
     $volume=Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='$drive'"
     if (-not $volume -or $volume.DriveType -ne 3 -or $volume.FileSystem -notin @('NTFS','ReFS')) { throw 'La unidad del sistema no es una unidad fija compatible.' }
+    return $drive
+}
+function Optimize-SystemStorage {
+    $drive=Get-CompatibleSystemDrive
     Write-Host "Optimizando $drive con la operacion apropiada al medio. Puede tardar varios minutos."
     & "$env:SystemRoot\System32\defrag.exe" $drive /O /U
     if ($LASTEXITCODE -ne 0) { throw "Windows no confirmo la optimizacion de la unidad (codigo $LASTEXITCODE)." }
@@ -222,8 +232,46 @@ function Invoke-MangoUndo {
     }
     Write-Host 'Si hay un conflicto o estado incierto, Mango no intenta forzar el cambio. Usa el punto de restauracion original si es necesario.'
 }
-function Invoke-MangoApply {
+function Assert-MangoSelection {
     if (-not $MangoServices -or @($MangoServices | Where-Object {$_ -cnotin $allowed}).Count -gt 0 -or @($MangoServices | Select-Object -Unique).Count -ne @($MangoServices).Count) { throw 'Archivo sin seleccion valida. Genera uno desde Mango.' }
+}
+function Get-MangoAnalysis {
+    Assert-MangoSelection
+    foreach($id in $catalog.Keys) {
+        if ($MangoServices -cnotcontains $catalog[$id].module) { continue }
+        try {
+            $value=Read-MangoState $id
+            if (-not (Test-MangoState $value $id)) { throw 'Valor no compatible.' }
+            if (Test-SameMangoState $value (Get-MangoTarget $id) $id) { $status='no-needed' }
+            else {
+                if ($id -eq 'power') { Assert-HighPerformanceCompatible }
+                $status='eligible'
+            }
+            [pscustomobject]@{module=$catalog[$id].module;id=$id;status=$status;detail=''}
+        } catch { [pscustomobject]@{module=$catalog[$id].module;id=$id;status='skipped';detail=$_.Exception.Message} }
+    }
+    if ($MangoServices -ccontains 'cleanup') {
+        try {
+            $files=@(Get-OldTemporaryFiles (Get-SafeTemp) ((Get-Date).AddDays(-7)))
+            $bytes=($files | Measure-Object Length -Sum).Sum
+            [pscustomobject]@{module='cleanup';id='temporarios';status= $(if($files.Count){'eligible'}else{'no-needed'});detail=("$($files.Count) archivos directos elegibles; hasta " + [Math]::Round(($bytes/1MB),2) + " MB en la Papelera. No es espacio liberado todavia.")}
+        } catch { [pscustomobject]@{module='cleanup';id='temporarios';status='skipped';detail=$_.Exception.Message} }
+    }
+    if ($MangoServices -ccontains 'storage') {
+        try {
+            $drive=Get-CompatibleSystemDrive
+            [pscustomobject]@{module='storage';id='unidad';status='eligible';detail=($drive + ' compatible; no se comprobo si requiere mantenimiento.')}
+        } catch { [pscustomobject]@{module='storage';id='unidad';status='skipped';detail=$_.Exception.Message} }
+    }
+}
+function Show-MangoAnalysis {
+    $results=@(Get-MangoAnalysis)
+    Write-Host 'Analisis local de compatibilidad. No modifica Windows ni crea un punto de restauracion.'
+    foreach($row in $results) { Write-Host ($row.module + ' / ' + $row.id + ': ' + (Get-MangoStatusLabel $row.status) + ' ' + $row.detail) }
+    Write-Host 'Elegible significa compatible en esta revision, no una mejora garantizada. La creacion del punto nuevo se verifica al aplicar.'
+}
+function Invoke-MangoApply {
+    Assert-MangoSelection
     Write-Host ('Perfil de Windows afectado: ' + [Security.Principal.WindowsIdentity]::GetCurrent().Name)
     Write-Host ('Modulos: ' + ($MangoServices -join ', '))
     Write-Host 'Gaming desactiva grabacion en segundo plano. Visual desactiva transparencia y animaciones de barra. Energia puede aumentar consumo y temperatura. Almacenamiento puede tardar.'
@@ -278,6 +326,7 @@ function Invoke-MangoApply {
 }
 function Get-MangoStatusLabel([string]$status) {
     switch ($status) {
+        'eligible' { return 'compatible, pendiente de ejecutar' }
         'pending' { return 'pendiente' }
         'prepared' { return 'incierto, revisar' }
         'undo-prepared' { return 'reversion incierta, revisar' }
@@ -304,19 +353,21 @@ function Show-MangoHistory {
 # MANGO_ENTRYPOINT
 $mutex=$null; $locked=$false
 try {
-    Assert-LocalAdmin
+    Assert-WindowsClient
     $ownerSid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    Write-Host 'MANGO | ANALIZAR / APLICAR / DESHACER / HISTORIAL / SALIR'
+    $option=Read-Host 'Elegi una opcion'
+    if ($option -ceq 'ANALIZAR') { Show-MangoAnalysis }
+    elseif ($option -ceq 'HISTORIAL') { Show-MangoHistory }
+    elseif ($option -cin @('APLICAR','DESHACER')) {
+    Assert-LocalAdmin
     # Power plan is computer-wide, so serialize all Mango operations, not just the current profile.
     $mutex=New-Object System.Threading.Mutex($false,'Global\MangoOptimizadorV2')
     try { $locked=$mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $locked=$true; Write-Host 'La ejecucion anterior se interrumpio. Se verificara el historial.' }
     if (-not $locked) { throw 'Mango ya se esta ejecutando.' }
-    Write-Host 'MANGO | APLICAR / DESHACER / HISTORIAL / SALIR'
-    switch -CaseSensitive (Read-Host 'Elegi una opcion') {
-        'APLICAR' { Invoke-MangoApply }
-        'DESHACER' { Invoke-MangoUndo }
-        'HISTORIAL' { Show-MangoHistory }
-        default { Write-Host 'Cancelado. Sin cambios.' }
-    }
+    if ($option -ceq 'APLICAR') { Invoke-MangoApply }
+    else { Invoke-MangoUndo }
+    } else { Write-Host 'Cancelado. Sin cambios.' }
 } catch { Write-Host ('Mango: ' + $_.Exception.Message) -ForegroundColor Yellow }
 finally { if ($locked) { $mutex.ReleaseMutex() }; if ($mutex) { $mutex.Dispose() } }
 Read-Host 'Enter para cerrar' | Out-Null

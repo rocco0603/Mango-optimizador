@@ -5,7 +5,7 @@ $scriptPath=Join-Path $root 'public\tools\mango-windows.ps1'
 $tokens=$null;$parseErrors=$null
 $ast=[System.Management.Automation.Language.Parser]::ParseFile($scriptPath,[ref]$tokens,[ref]$parseErrors)
 if ($parseErrors.Count) { throw ($parseErrors | Out-String) }
-$functions=@('Test-MangoState','Test-SameMangoState','Get-MangoTarget','Get-MangoUndoDecision','Assert-MangoJournal','Get-JournalPath','Save-MangoJournal','Read-MangoHistory','Invoke-MangoUndo','Invoke-MangoApply','Show-MangoHistory','Get-MangoStatusLabel')
+$functions=@('Test-MangoState','Test-SameMangoState','Get-MangoTarget','Get-MangoUndoDecision','Assert-MangoJournal','Get-JournalPath','Save-MangoJournal','Read-MangoHistory','Invoke-MangoUndo','Invoke-MangoApply','Show-MangoHistory','Get-MangoStatusLabel','Assert-MangoSelection','Get-MangoAnalysis','Show-MangoAnalysis')
 foreach($name in $functions) {
     $node=$ast.Find({param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -ceq $name},$true)
     if (-not $node) { throw 'Missing function.' }
@@ -55,7 +55,17 @@ function Read-Host { param([string]$Prompt) return $script:choice }
 function Assert-HighPerformanceCompatible { throw 'Not used by synthetic test.' }
 function Clear-OldTemporaryFiles { throw 'Not used by synthetic test.' }
 function Optimize-SystemStorage { throw 'Not used by synthetic test.' }
+function Get-SafeTemp { return 'synthetic' }
+function Get-OldTemporaryFiles { return @([pscustomobject]@{Length=1MB},[pscustomobject]@{Length=2MB}) }
+function Get-CompatibleSystemDrive { return 'X:' }
 try {
+    $MangoServices=@('gaming','cleanup','storage')
+    $scan=@(Get-MangoAnalysis)
+    Assert-Equal (@($scan | Where-Object status -eq 'eligible').Count) 4 'Preflight counts compatible changes and maintenance'
+    Assert-Equal (@($scan | Where-Object status -eq 'no-needed').Count) 1 'Preflight detects already configured value'
+    Assert-Equal $script:writes 0 'Preflight performs no simulated writes'
+    Assert-Equal $script:events.Count 0 'Preflight does not create checkpoint'
+    Assert-Equal (@(Read-MangoHistory).Count) 0 'Preflight does not create journal'
     $MangoServices=@('gaming')
     $script:choice='APLICAR'
     Invoke-MangoApply
