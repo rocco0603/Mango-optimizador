@@ -1,8 +1,9 @@
 "use client";
 import {useState} from "react";
+import PaymentOptions from "./PaymentOptions.jsx";
 import {formatPrice} from "../lib/optimizer-catalog.js";
 import {AUTOMATED_SERVICES,selectedModules,quoteModules,COMPLETE_QUOTE,buildOptimizationScript} from "../lib/automated-services.js";
-export default function Optimizer(){
+export default function Optimizer({contact={phone:"",alias:""}}){
  const [services,setServices]=useState([]),[error,setError]=useState(""),[downloadBusy,setDownloadBusy]=useState(false);
  const selected=selectedModules(services),quote=quoteModules(services);
  const allIds=AUTOMATED_SERVICES.map(s=>s.id);
@@ -22,8 +23,8 @@ export default function Optimizer(){
    <aside className="builder-summary commerce-summary" id="resumen-compra"><h2>Tu selección</h2><p className="muted">{selected.length?selected.length+" de "+AUTOMATED_SERVICES.length+" módulos seleccionados":"Seleccioná uno o más módulos."}</p>{selected.length?<ul className="chosen-list">{selected.map(s=><li key={s.id}><span>{s.name}</span><strong>{formatPrice(s.price)}</strong><button type="button" aria-label={"Quitar "+s.name} onClick={()=>toggle(s.id)}>×</button></li>)}</ul>:<div className="empty-summary">Todavía no elegiste optimizaciones.</div>}
    {quote.complete&&<div className="quote-discount"><span>Subtotal <b>{formatPrice(quote.subtotal)}</b></span><span>Descuento completo (10%) <b>−{formatPrice(quote.discount)}</b></span></div>}
    <div className="estimate-line" aria-live="polite"><span>Total</span><strong>{formatPrice(quote.total)} <small>ARS</small></strong></div>
-   <button type="submit" form="mango-builder" className="primary generate-button" disabled={!selected.length||downloadBusy}>{downloadBusy?"Preparando…":"Descargar archivo de prueba"}</button>
-   <p className="payment-note">Los pagos todavía no están habilitados. La descarga es de prueba, sin cobro.</p>
+   <PaymentOptions services={services} selected={selected} quote={quote} contact={contact}/>
+   <details className="hardware-guide"><summary>Probar la descarga del archivo</summary><p className="payment-note">Solo demostración, sin compra ni cobro.</p><button type="submit" form="mango-builder" className="subtle-button" disabled={!selected.length||downloadBusy}>{downloadBusy?"Preparando…":"Descargar archivo de prueba"}</button></details>
    <ul className="purchase-assurances"><li>✓ Se exige un punto de restauración antes de aplicar</li><li>✓ Solo se aplican los módulos elegidos</li><li>✓ Sin cambiar protecciones de seguridad</li></ul>
    <details className="hardware-guide"><summary>Qué recibís y qué necesitás</summary><p className="muted">Un archivo de Windows PowerShell (.ps1) con los módulos elegidos. Antes de cambiar Windows solicita confirmación y verifica un punto de restauración nuevo. Si falla esa verificación se detiene. La limpieza necesita una confirmación adicional; el respaldo de Windows no reemplaza una copia de tus archivos personales.</p><p className="muted">Podés <a href="/diagnostico">revisar los ajustes actuales gratis</a> antes de elegir.</p></details><p className="payment-note">Windows 10/11 · permisos de administrador. Los resultados dependen del equipo. Los archivos requieren validación en una máquina de prueba antes de la venta.</p></aside>
   </div>
