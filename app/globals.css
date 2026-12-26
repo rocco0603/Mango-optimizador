@@ -230,3 +230,12 @@ footer{border-top:1px solid var(--line);background:#0b0e13}
 .hardware-model-filters label{font-size:11px;font-weight:500;color:var(--muted);margin:0}
 .hardware-model-filters select{font-size:12px;padding:8px;min-height:36px}
 .hardware-model-filters select:disabled{opacity:.5}
+
+.fps-result-list{display:grid;gap:8px;margin:0 0 12px}
+.fps-game-result{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:14px 12px;background:#11161c;border:1px solid #51452d;border-radius:9px}
+.fps-game-result>span{min-width:0;font-size:13px;font-weight:700;overflow-wrap:anywhere}
+.fps-game-result>strong{color:var(--accent);font-size:25px;line-height:1;letter-spacing:-.5px;white-space:nowrap}
+.fps-game-result>strong small{font-size:12px;letter-spacing:0;font-weight:650}
+.fps-game-result .fps-unavailable{color:var(--muted);font-size:11px;text-align:right;white-space:nowrap}
+.fps-sidebar-card .fps-disclaimer a{color:var(--accent);text-decoration:underline}
+@media(max-width:390px){.fps-game-result>strong{font-size:22px}}
