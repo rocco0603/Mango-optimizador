@@ -3,6 +3,7 @@ import {useState,useEffect,useRef} from "react";
 import {GAMES} from "../lib/optimizer-catalog.js";
 import {cpu,gpu,fields,hardwareModelIdentity,hardwareModelFamilies,filteredHardwareModels} from "../lib/hardware-options.js";
 import {browserSignals,missingHardware,detectionFields,mergeDetectedHardware} from "../lib/browser-diagnostics.js";
+import {WINDOWS_INVENTORY_COMMAND,parseWindowsInventory} from "../lib/local-hardware.js";
 import {estimateMaximumFPS,FPS_REFERENCES} from "../lib/fps-estimates.js";
 function HardwareInput({field,components,change,detect,busy,status}){
  const [key,label,options]=field;
@@ -53,9 +54,28 @@ function HardwareInput({field,components,change,detect,busy,status}){
 export default function FpsCalculator(){
  const [game,setGame]=useState("pc-general"),[components,setComponents]=useState({});
  const [error,setError]=useState(""),[detectBusy,setDetectBusy]=useState(null),[fieldStatuses,setFieldStatuses]=useState({});
+ const [inventoryText,setInventoryText]=useState(""),[inventoryGPUs,setInventoryGPUs]=useState([]),[inventoryMessage,setInventoryMessage]=useState(""),[copied,setCopied]=useState(false);
  const missing=missingHardware(components),fps=estimateMaximumFPS(components,game),detectionLock=useRef(false);
  const dirty=()=>setError("");
  const change=(key,value)=>{setFieldStatuses(p=>({...p,[key]:undefined}));setComponents(p=>({...p,[key]:value}));dirty();};
+ function importInventory(){
+  try{
+   const {values,gpus}=parseWindowsInventory(inventoryText);
+   setComponents(p=>mergeDetectedHardware(p,values));
+   setFieldStatuses(p=>({...p,...Object.fromEntries(Object.entries(values).map(([key,value])=>[key,{kind:"found",value,message:"Importado del diagnóstico de Windows."}]))}));
+   setInventoryGPUs(gpus.length>1?gpus:[]);
+   setInventoryText("");setInventoryMessage(gpus.length>1?"Seleccioná la gráfica que usás para jugar.":"Diagnóstico importado. Se conservaron los datos que ya habías completado.");
+  }catch(e){setInventoryMessage(e.message);}
+ }
+ function selectImportedGPU(value){
+  if(!value)return;
+  setComponents(p=>({...p,gpuModel:value}));
+  setFieldStatuses(p=>({...p,gpuModel:{kind:"found",value,message:"Seleccionada del diagnóstico de Windows."}}));
+ }
+ async function copyInventory(){
+  try{await navigator.clipboard.writeText(WINDOWS_INVENTORY_COMMAND);setCopied(true);}
+  catch{setCopied(false);setInventoryMessage("No pudimos copiar automáticamente. Seleccioná el comando y copialo.");}
+ }
  async function detectHardware(target="all"){
   if(detectionLock.current)return;
   detectionLock.current=true;setDetectBusy(target);dirty();
@@ -79,12 +99,23 @@ export default function FpsCalculator(){
   <section className="flow-section fps-inputs" id="hardware-panel">
    <div className="field fps-game-select"><label htmlFor="game">Juego</label><select id="game" value={game} onChange={e=>setGame(e.target.value)}>{GAMES.filter(g=>g.id!=="other").map(g=><option key={g.id} value={g.id}>{g.id==="pc-general"?"Seleccioná un juego":g.name}</option>)}</select></div>
    <div className="hardware-discovery"><div className="discovery-copy"><h3>Tu computadora</h3><p className="muted">Detectá gráfica y sistema si tu navegador lo permite. Completá el resto manualmente.</p></div><button type="button" className="primary detect-button" disabled={Boolean(detectBusy)} onClick={()=>detectHardware("all")}>{detectBusy==="all"?"Detectando…":"Detectar disponibles"}</button></div>
+   <details className="hardware-guide local-inventory"><summary>Completar más componentes desde Windows</summary>
+    <p className="muted">Opcional. Lee CPU, GPU, RAM y tipo de equipo sin instalar nada, sin administrador y sin enviar datos a Mango.</p>
+    <ol><li>Copiá el comando y pegalo en PowerShell de Windows; presioná Enter.</li><li>El resultado se copia al portapapeles. Pegalo abajo e importalo.</li></ol>
+    <button className="secondary" type="button" onClick={copyInventory}>{copied?"Comando copiado":"Copiar comando de diagnóstico"}</button>
+    <textarea readOnly aria-label="Comando de diagnóstico" value={WINDOWS_INVENTORY_COMMAND} rows={2} className="inventory-command"/>
+    <label htmlFor="inventory-json">Resultado del diagnóstico</label>
+    <textarea id="inventory-json" rows={2} maxLength={12000} value={inventoryText} onChange={e=>setInventoryText(e.target.value)} placeholder="Pegá el resultado aquí"/>
+    <button type="button" className="primary" disabled={!inventoryText.trim()} onClick={importInventory}>Importar componentes</button>
+    {inventoryGPUs.length>1&&<div className="field"><label htmlFor="inventory-gpu">Gráfica que usás para jugar</label><select id="inventory-gpu" value={inventoryGPUs.includes(components.gpuModel)?components.gpuModel:""} onChange={e=>selectImportedGPU(e.target.value)}><option value="">Seleccioná la GPU</option>{inventoryGPUs.map(gpu=><option key={gpu} value={gpu}>{gpu}</option>)}</select></div>}
+    {inventoryMessage&&<p role="status" className="muted">{inventoryMessage}</p>}
+   </details>
    <div className="hardware-grid">{fields.map(field=><HardwareInput key={field[0]} field={field} components={components} change={change} detect={detectHardware} busy={detectBusy} status={fieldStatuses[field[0]]}/>)}</div>
    <details className="hardware-guide"><summary>¿Cómo encuentro los datos de mi equipo?</summary><ol><li>Presioná <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Esc</kbd> para abrir el Administrador de tareas.</li><li>En <strong>Rendimiento</strong>, revisá el modelo de CPU, GPU y la memoria instalada.</li></ol><p className="muted">El navegador no puede saber con precisión el modelo del procesador ni la RAM instalada.</p></details>
    {error&&<p role="alert" className="feedback error">{error}</p>}
   </section>
   <div className="fps-calculation-result"><section className="fps-panel fps-sidebar-card"><div className="fps-panel-heading"><div><h2>Rendimiento esperado</h2><p className="muted">1080p · gráficos mínimos competitivos</p></div></div>
- {game==="pc-general"?<div className="fps-wait"><p>Elegí un juego para calcular sus FPS.</p></div>:missing.length?<div className="fps-wait"><p>Completá los componentes faltantes.</p><div className="missing-chips">{missing.map(x=><span key={x}>{x}</span>)}</div></div>:<div className="fps-result-list" aria-live="polite"><article className="fps-game-result"><div className="fps-game-label"><span>{GAMES.find(g=>g.id===game)?.name}</span>{FPS_REFERENCES[game]?.scenario&&<small>{FPS_REFERENCES[game].scenario}</small>}</div>{fps!==null?<strong>~{fps} <small>FPS</small></strong>:<small>Sin datos suficientes</small>}</article></div>}
- <p className="fps-disclaimer">Estimación del potencial del equipo bien configurado. No representa una mejora garantizada tras comprar una optimización. <a href={FPS_REFERENCES[game]?.source||"https://www.pc-metrics.com/en/fps/rtx-4060/"} target="_blank" rel="noreferrer">Referencia del juego</a> · <a href="https://github.com/emilioagustin83/pc-game-fps-dataset" target="_blank" rel="noreferrer">Datos GPU (CC BY 4.0)</a>.</p></section><a className="secondary button fps-back-plans" href="/#optimizar">Ver planes de optimización →</a></div>
+ {game==="pc-general"?<div className="fps-wait"><p>Elegí un juego para calcular sus FPS.</p></div>:missing.length?<div className="fps-wait"><p>Completá los componentes faltantes.</p><div className="missing-chips">{missing.map(x=><span key={x}>{x}</span>)}</div></div>:<div className="fps-result-list" aria-live="polite"><article className="fps-game-result"><div className="fps-game-label"><span>{GAMES.find(g=>g.id===game)?.name}</span>{FPS_REFERENCES[game]?.scenario&&<small>{FPS_REFERENCES[game].scenario}</small>}</div>{fps!==null?<strong>~{fps} <small>FPS</small></strong>:<small>Sin datos suficientes para esta combinación.</small>}</article></div>}
+ <p className="fps-disclaimer">Estimación orientativa del potencial del equipo bien configurado. No es un mínimo estable medido ni una mejora garantizada tras comprar una optimización. <a href={FPS_REFERENCES[game]?.source||"https://www.pc-metrics.com/en/fps/rtx-4060/"} target="_blank" rel="noreferrer">Referencia del juego</a> · <a href="https://github.com/emilioagustin83/pc-game-fps-dataset" target="_blank" rel="noreferrer">Datos GPU (CC BY 4.0)</a>.</p></section><a className="secondary button fps-back-plans" href="/#optimizar">Ver planes de optimización →</a></div>
  </div>;
 }

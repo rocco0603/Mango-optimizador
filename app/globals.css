@@ -297,3 +297,41 @@ footer{border-top:1px solid var(--line);background:#0b0e13}
 .fps-back-plans{justify-content:center}
 @media(max-width:850px){.complete-offer{grid-template-columns:1fr;gap:13px;padding:18px}.complete-price{text-align:left;justify-items:start}.commerce-summary{position:static}.commerce-catalog{padding:12px!important}.mango-module{padding:12px;gap:8px}.module-price{font-size:16px}.fps-inputs{padding:15px}.commerce-head h2{font-size:21px}.mango-main .mango-intro{padding:24px 0 18px}}
 @media(max-width:470px){.mango-module{grid-template-columns:17px minmax(0,1fr) max-content;padding:10px;gap:6px}.module-name{font-size:14px}.module-features{font-size:11px}.module-detail{font-size:12px}.module-price{font-size:15px}.complete-price>strong{font-size:36px}.complete-offer .primary{width:100%}}
+
+/* Local hardware inventory: optional, compact, accessible on mobile. */
+.local-inventory{margin:0 0 16px}
+.local-inventory textarea{display:block;width:100%;min-width:0;resize:vertical;margin:8px 0 12px;border:1px solid var(--border,#3a3a3a);background:transparent;color:inherit;border-radius:8px;padding:10px;font:inherit}
+.local-inventory .inventory-command{font-family:monospace;font-size:11px;overflow-wrap:anywhere}
+.local-inventory .field{margin-top:12px}
+.local-inventory button{margin:4px 0 8px}
+
+/* Compact selection with independent accessible disclosure and mobile total. */
+.mango-module-card{border:1px solid #3b424e;background:#191e26;border-radius:10px;overflow:hidden}
+.mango-module-card.picked{border-color:var(--accent);background:#ffc45a0c}
+.mango-module-card:hover{border-color:#78694f}
+.mango-module-card.picked:hover{border-color:var(--accent)}
+.mango-module-card .mango-module{border:0;border-radius:0;background:transparent;padding-bottom:8px}
+.module-more{margin:0 15px 11px 46px;color:var(--muted);font-size:12px}
+.module-more summary{cursor:pointer;color:var(--accent);font-weight:650;min-height:28px;display:list-item;padding:5px 0}
+.module-more ul{list-style:disc;padding-left:16px;margin:4px 0 0}
+#resumen-compra{scroll-margin-top:90px}
+.mobile-quote{display:none}
+.mango-how,.mango-faq{margin-top:28px}
+.mango-how h2,.mango-faq h2{font-size:21px;margin-bottom:12px}
+.mango-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mango-steps>div{border:1px solid var(--line);background:var(--surface);padding:15px;border-radius:9px}
+.mango-steps strong{font-size:14px;color:var(--text)}
+.mango-steps p,.mango-faq p{font-size:13px;line-height:1.5;color:var(--muted);margin:6px 0 0}
+.mango-faq details{border-top:1px solid var(--line);padding:13px 0}
+.mango-faq summary{font-weight:650;cursor:pointer}
+@media(max-width:850px){
+ .mobile-quote{position:fixed;z-index:30;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #6a5738;background:#171c23;padding:10px 16px calc(10px + env(safe-area-inset-bottom));box-shadow:0 -8px 28px #0006}
+ .mobile-quote>div{display:grid;gap:2px;min-width:0}
+ .mobile-quote>div>small{font-size:11px;color:var(--muted)}
+ .mobile-quote strong{font-size:20px;color:var(--accent);white-space:nowrap}
+ .mobile-quote strong small{font-size:10px}
+ .mobile-quote .button{min-height:42px;white-space:nowrap}
+ body:has(.mobile-quote){padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+ .mango-steps{grid-template-columns:1fr;gap:7px}
+ .module-more{margin-left:37px}
+}
