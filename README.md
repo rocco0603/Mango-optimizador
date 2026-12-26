@@ -77,11 +77,11 @@ El formulario opcional tiene cinco campos: procesador, tarjeta gráfica, capacid
 
 La detección explícita del navegador intenta leer la GPU y el sistema operativo, mientras que los hilos lógicos y memoria aproximada son pistas para completar manualmente. No reemplaza datos manuales ni toma los FPS del navegador como FPS de juego. CPU, GPU y RAM permiten generar recomendaciones personalizadas; el plan general sigue disponible sin hardware. Los FPS estimados se muestran por separado de los ajustes de optimización; no se garantizan.
 
-### Estimador de FPS máximos (1080p, calidad baja)
+### Objetivo de FPS estables máximos
 
-La tarjeta muestra un solo valor aproximado por juego seleccionado. Es una estimación del promedio en el preset bajo, sin generación de cuadros, no un pico absoluto de FPS. La aproximación combina el límite de GPU (G3D relativo a RTX 4060) y CPU (índice de rendimiento en juegos relativo a referencias por juego) y utiliza el menor. Se aplica un factor heurístico conservador del 90% entre 8 y 15 GB de RAM y se redondea. No se hace una medición del juego, no se estima hardware desconocido, menos de 8 GB, ni sistemas no Windows identificados. El catálogo FC representa FC 27, GTA V representa el juego base, no FiveM. Las variantes GPU de notebook usan referencias móviles cuando están disponibles. Los datos y el modelo no son una garantía ni han sido validados con todos los equipos.
+La tarjeta de cada juego muestra una cifra estimada, sin consejos ni pasos de optimización. Se usa 1080p con gráficos mínimos en escenarios favorables; no se trata de un pico ni de un mínimo garantizado o de un 1% low medido. Para Fortnite el escenario es específicamente creativo y modo Rendimiento, con una calibración preliminar basada en el reporte de 240 FPS sostenidos en un Ryzen 5 5600, RTX 3070 y 16 GB. No representa una final de Battle Royale. El modelo usa esa referencia para escalar con índices relativos de hardware; no ha sido validado en todos los equipos. Los otros títulos mantienen referencias de calidad baja, con una reserva heurística del 10% para evitar presentar el promedio como estable. También se aplica una reserva del 10% con 8–15 GB de RAM. La cifra se redondea hacia abajo; hardware desconocido o menos de 8 GB no recibe estimación.
 
-Fuentes:
-- GPU scores: [PCGameBenchmarks](https://pcgamebenchmarks.com), [dataset CC BY 4.0](https://github.com/emilioagustin83/pc-game-fps-dataset). Adaptación de los puntajes G3D; licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- Índices de CPU: [pc-metrics CPU gaming ranking](https://www.pc-metrics.com/en/cpus/).
-- Referencias de FPS a 1080p Low: [pc-metrics RTX 4060](https://www.pc-metrics.com/en/fps/rtx-4060/) y RTX 4090. Cada perfil en lib/fps-estimates.js conserva sus URLs individuales. Son estimaciones publicadas, no resultados propios.
+Referencias:
+- [PCGameBenchmarks — GPU scores, CC BY 4.0](https://github.com/emilioagustin83/pc-game-fps-dataset). Índices G3D adaptados, [licencia](https://creativecommons.org/licenses/by/4.0/).
+- [pc-metrics — índices CPU](https://www.pc-metrics.com/en/cpus/) y estimaciones por juego; URLs específicas en lib/fps-estimates.js.
+- [Fortnite en modo Rendimiento, equipo comparable](https://www.youtube.com/watch?v=p8wwqpaP5bE): sirve de contexto para la diferencia entre el modo Rendimiento y la calidad baja normal; no certifica FPS estables en creativo. La calibración de creativo es un reporte de usuario, no una prueba independiente.
