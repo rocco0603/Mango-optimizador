@@ -75,4 +75,13 @@ La portada y `/optimizar` comparten el catálogo granular de 19 ajustes con prec
 
 El formulario opcional tiene cinco campos: procesador, tarjeta gráfica, capacidad de RAM, tipo de equipo y sistema operativo. Las marcas de CPU y GPU se agrupan dentro de sus respectivos menús. El tipo de equipo y sistema permiten elegir pasos seguros para Windows y evitar aplicar perfiles de escritorio a notebooks.
 
-La detección explícita del navegador intenta leer la GPU y el sistema operativo, mientras que los hilos lógicos y memoria aproximada son pistas para completar manualmente. No reemplaza datos manuales ni toma los FPS del navegador como FPS de juego. CPU, GPU y RAM permiten generar recomendaciones personalizadas; el plan general sigue disponible sin hardware. No se estiman ni garantizan FPS de videojuegos.
+La detección explícita del navegador intenta leer la GPU y el sistema operativo, mientras que los hilos lógicos y memoria aproximada son pistas para completar manualmente. No reemplaza datos manuales ni toma los FPS del navegador como FPS de juego. CPU, GPU y RAM permiten generar recomendaciones personalizadas; el plan general sigue disponible sin hardware. Los FPS estimados se muestran por separado de los ajustes de optimización; no se garantizan.
+
+### Estimador de FPS máximos (1080p, calidad baja)
+
+La tarjeta muestra un solo valor aproximado por juego seleccionado. Es una estimación del promedio en el preset bajo, sin generación de cuadros, no un pico absoluto de FPS. La aproximación combina el límite de GPU (G3D relativo a RTX 4060) y CPU (índice de rendimiento en juegos relativo a referencias por juego) y utiliza el menor. Se aplica un factor heurístico conservador del 90% entre 8 y 15 GB de RAM y se redondea. No se hace una medición del juego, no se estima hardware desconocido, menos de 8 GB, ni sistemas no Windows identificados. El catálogo FC representa FC 27, GTA V representa el juego base, no FiveM. Las variantes GPU de notebook usan referencias móviles cuando están disponibles. Los datos y el modelo no son una garantía ni han sido validados con todos los equipos.
+
+Fuentes:
+- GPU scores: [PCGameBenchmarks](https://pcgamebenchmarks.com), [dataset CC BY 4.0](https://github.com/emilioagustin83/pc-game-fps-dataset). Adaptación de los puntajes G3D; licencia [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Índices de CPU: [pc-metrics CPU gaming ranking](https://www.pc-metrics.com/en/cpus/).
+- Referencias de FPS a 1080p Low: [pc-metrics RTX 4060](https://www.pc-metrics.com/en/fps/rtx-4060/) y RTX 4090. Cada perfil en lib/fps-estimates.js conserva sus URLs individuales. Son estimaciones publicadas, no resultados propios.
