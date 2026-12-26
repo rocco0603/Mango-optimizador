@@ -69,3 +69,8 @@ No se garantiza una mejora numérica de FPS: cada equipo y juego es diferente.
 ## Optimizador de autoservicio
 
 La portada y `/optimizar` comparten el catálogo granular de 19 ajustes con precios orientativos en ARS (no son cobros). La selección, los diagnósticos importados y el plan se procesan en el navegador sin iniciar sesión. `public/tools/mango-windows.ps1` es una herramienta experimental que ofrece pasos reversibles y requiere consentimiento local. El formulario comercial anterior está en `/soporte` y mantiene su API y base de datos original. No se incluyen aquí las nuevas cuentas, pagos ni migraciones de la rama de desarrollo.
+
+
+## Diagnóstico web de FPS
+
+No requiere archivos importados ni FPS introducidos manualmente. La detección explícita del navegador recoge, cuando están disponibles, el renderer WebGL, hilos lógicos, memoria aproximada, sistema, pantalla y tipo de conexión; mide además la cadencia de animación del navegador (no FPS de videojuegos). Los datos permanecen en el cliente. CPU, GPU y RAM deben completarse para generar recomendaciones de máximo rendimiento personalizadas; el plan general sigue disponible sin hardware. No se estiman ni garantizan FPS de videojuegos.
